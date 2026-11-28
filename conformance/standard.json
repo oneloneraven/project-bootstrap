@@ -158,6 +158,21 @@
     },
     {
       "group": "security",
+      "id": "tag-ruleset-enforced",
+      "kind": "tag-ruleset-enforced",
+      "modules": [],
+      "notExpected": {
+        "plans": [
+          "free"
+        ],
+        "visibility": "private"
+      },
+      "ruleset": "release-tag-protection",
+      "scope": "repository",
+      "title": "Release tag ruleset enforced"
+    },
+    {
+      "group": "security",
       "id": "visibility",
       "kind": "visibility",
       "modules": [],
@@ -517,6 +532,41 @@
         "squash_merge_commit_message": "COMMIT_MESSAGES",
         "squash_merge_commit_title": "COMMIT_OR_PR_TITLE"
       }
+    },
+    "tagRuleset": {
+      "bypass_actors": [
+        {
+          "actor_type": "Integration",
+          "bypass_mode": "always"
+        },
+        {
+          "actor_id": 5,
+          "actor_type": "RepositoryRole",
+          "bypass_mode": "always"
+        }
+      ],
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/tags/v*"
+          ]
+        }
+      },
+      "enforcement": "active",
+      "name": "release-tag-protection",
+      "rules": [
+        {
+          "type": "creation"
+        },
+        {
+          "type": "update"
+        },
+        {
+          "type": "deletion"
+        }
+      ],
+      "target": "tag"
     }
   },
   "organisation": {

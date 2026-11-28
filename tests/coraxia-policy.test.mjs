@@ -53,11 +53,11 @@ test("a project without a beta gets production, infra, preview and plan entries 
   assert.deepEqual(paths(entries.plan), ["infra.yml@refs/pull/*/merge"]);
 });
 
-test("with a beta, production is promote from main and beta is the deploy from main", async () => {
+test("with a beta, production is promote from main and beta is the deploy from release tags", async () => {
   const { entries, d } = await policy(project(["cloudflare-opentofu"], { ...cf, beta: true }));
   assert.deepEqual(paths(entries.production), ["promote.yml@refs/heads/main"]);
-  assert.deepEqual(paths(entries.beta), ["deploy.yml@refs/heads/main"]);
-  assert.ok(d.logs.some(line => /deploys beta from a release tag/.test(line)));
+  assert.deepEqual(paths(entries.beta), ["deploy.yml@refs/tags/v*"]);
+  assert.deepEqual(d.logs.filter(line => /beta/i.test(line)), []);
 });
 
 test("sync-worker-secrets joins production from main when the project has it", async () => {

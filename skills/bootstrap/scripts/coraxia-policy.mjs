@@ -33,7 +33,7 @@ export function environmentsFor(ctx, tokenName) {
       : entry(["deploy.yml", TAGS], ["promote.yml", MAIN], ["sync-worker-secrets.yml", MAIN]);
     return [
       { environment: "production", workflows: production },
-      ...(beta ? [{ environment: "beta", workflows: entry(["deploy.yml", MAIN]) }] : []),
+      ...(beta ? [{ environment: "beta", workflows: entry(["deploy.yml", TAGS]) }] : []),
     ];
   }
   if (tokenName === "Infra apply") {
@@ -119,9 +119,6 @@ export async function run(argv, deps = realDeps, { configDir } = {}) {
     ? await resolveLive(ctx, tokens, deps, options)
     : { accountId: options.accountId ?? "PLACEHOLDER-account-id", zoneId: options.zoneId ?? "PLACEHOLDER-zone-id" };
   const entries = policyEntries(ctx, tokens, resolved);
-  if (ctx.answers.beta && entries[ctx.repo].beta) {
-    deps.log("Beta is named from refs/heads/main only, but deploy.yml deploys beta from a release tag: check the policy before relying on it.");
-  }
   deps.print(JSON.stringify(entries, null, 2));
   deps.log(
     values.resolve

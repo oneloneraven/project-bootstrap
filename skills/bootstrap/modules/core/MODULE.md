@@ -54,6 +54,9 @@ the security features a private repo can't use).
 4. Ruleset (when the recorded `github_plan` is `free` on a private repo,
    skip it as the plan said and record it with `state.mjs skip`):
    `gh api -X POST repos/$R/rulesets --input .bootstrap/github/ruleset.json`.
+   The release-tag ruleset (`.bootstrap/github/ruleset-tags.json`) is created
+   later, in `core:1`, because it names the release App as its one bypass and
+   the App doesn't exist yet.
 5. Board, copied from the private `Project template` project on `<owner>`
    (for an organisation owner, the organisation's own template):
    1. Look for an existing project titled `<name>`
@@ -134,7 +137,7 @@ untracked, so nothing would show the rows were lost. A row a module adds
 after this step goes into the vault by hand, in another vault PR.
 
 Verify: `gh api repos/$R/rulesets` lists `default-branch-protection` as
-`active` (unless skipped); `gh label list --repo $R` shows the four release
+`active` (unless skipped; the tag ruleset is checked in `core:1`); `gh label list --repo $R` shows the four release
 labels; `gh variable list --repo $R` shows the four project variables;
 `gh api repos/$R/actions/permissions/workflow` matches
 `.bootstrap/github/actions-permissions.json`;
@@ -176,9 +179,28 @@ under that organisation.
    `gh secret set RELEASE_APP_PRIVATE_KEY --repo <owner>/<slug> < <path to .pem>`
 8. Delete the downloaded `.pem`.
 
+**Then protect release tags.** Skip this when the repository's ruleset was
+skipped (a private repository on the free plan). A `v*` tag has to mean a
+merged commit: beta deploys from release tags with no approval, and the
+approval page for production shows the tag the owner is approving. So only the
+release App, which `release.yml` uses to tag a merged release, and the
+repository's admin role, so the maintainer can still tag by hand, may create,
+move or delete a `v*` tag.
+1. Find the App's ID. It's the "App id" field of the `release App` item in
+   Pass, and "App ID" on the App's settings page. There is no default: ask the
+   user for it, as the protection-rule step asks for Engage's App.
+2. Write it into the payload and check none is left:
+   `sed -i 's/@@RELEASE_APP_ID@@/<App id>/' .bootstrap/github/ruleset-tags.json`
+   then `! grep -n '@@' .bootstrap/github/ruleset-tags.json`.
+3. Create it, following GitHub's rulesets API
+   (<https://docs.github.com/en/rest/repos/rules#create-a-repository-ruleset>):
+   `gh api -X POST repos/$R/rulesets --input .bootstrap/github/ruleset-tags.json`.
+
 **Verify (Claude runs):** `gh variable list --repo $R` and
-`gh secret list --repo $R`
-**Expected:** `RELEASE_APP_CLIENT_ID` and `RELEASE_APP_PRIVATE_KEY` listed.
+`gh secret list --repo $R`; with the tag ruleset,
+`gh api repos/$R/rulesets --jq '[.[] | select(.target == "tag") | .name]'`.
+**Expected:** `RELEASE_APP_CLIENT_ID` and `RELEASE_APP_PRIVATE_KEY` listed, and
+`["release-tag-protection"]`.
 
 ### core:2 Set up board sync
 

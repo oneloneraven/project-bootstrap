@@ -54,7 +54,7 @@ test("the templates hold no versions, only the tokens the scaffold fills in", ()
   }
   assert.deepEqual(
     [...tokens].sort(),
-    ["@@MISE_SHA256_ARM64@@", "@@MISE_SHA256_X64@@", "@@MISE_VERSION@@", "@@PYTHON_MINOR@@", "@@UV_BUILD_REQUIRES@@"],
+    ["@@MISE_SHA256_ARM64@@", "@@MISE_SHA256_X64@@", "@@MISE_VERSION@@", "@@PYTHON_MINOR@@", "@@RELEASE_APP_ID@@", "@@UV_BUILD_REQUIRES@@"],
   );
   assert.match(read("mise.toml"), /^\[tools\]\n\n/);
 });
