@@ -125,6 +125,23 @@
       "title": "No long-lived Cloudflare secret"
     },
     {
+      "group": "conformance",
+      "id": "no-cloudflare-token-secrets",
+      "kind": "secrets-absent",
+      "modules": [
+        "cloudflare-opentofu",
+        "cloudflare-identity",
+        "cloudflare-tofu-base"
+      ],
+      "names": [
+        "CLOUDFLARE_DEPLOY_TOKEN",
+        "CLOUDFLARE_INFRA_APPLY_TOKEN",
+        "CLOUDFLARE_PREVIEW_TOKEN",
+        "CLOUDFLARE_INFRA_PLAN_TOKEN"
+      ],
+      "title": "No Cloudflare token secrets: credentials come from Coraxia"
+    },
+    {
       "group": "security",
       "id": "ruleset-enforced",
       "kind": "ruleset-enforced",
@@ -411,22 +428,6 @@
       ],
       "cloudflare-opentofu": [
         {
-          "name": "CLOUDFLARE_PREVIEW_TOKEN"
-        },
-        {
-          "environment": "production",
-          "name": "CLOUDFLARE_DEPLOY_TOKEN",
-          "scope": "environment",
-          "step": "github:cloudflare-opentofu:1"
-        },
-        {
-          "environment": "beta",
-          "name": "CLOUDFLARE_DEPLOY_TOKEN",
-          "scope": "environment",
-          "step": "github:cloudflare-opentofu:1",
-          "when": "beta"
-        },
-        {
           "environment": "production",
           "name": "OWNER_EMAIL",
           "scope": "environment",
@@ -442,15 +443,6 @@
         }
       ],
       "cloudflare-tofu-base": [
-        {
-          "name": "CLOUDFLARE_INFRA_PLAN_TOKEN"
-        },
-        {
-          "environment": "infra",
-          "name": "CLOUDFLARE_INFRA_APPLY_TOKEN",
-          "scope": "environment",
-          "step": "github:cloudflare-tofu-base:1"
-        },
         {
           "name": "TF_STATE_READ_ACCESS_KEY_ID"
         },

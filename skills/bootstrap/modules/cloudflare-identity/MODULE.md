@@ -41,8 +41,9 @@ None. The slug is limited to 40 characters: the state bucket is named from it.
   `infra.yml` matches `cloudflare-tofu-base`'s skeleton apart from its
   `TF_VAR_owner_email` and `TF_VAR_login_method_id` lines. The rotation
   workflow runs only by hand, on `main`, in the `infra` environment.
-- `.bootstrap/cloudflare/tokens.json`: the infra plan and apply tokens. Neither
-  has a zone permission, so the token script never asks for a zone id.
+- `.bootstrap/cloudflare/tokens.json`: the permissions of the infra plan and
+  apply credentials Coraxia mints. Neither has a zone permission, so
+  `coraxia-policy.mjs` never asks for a zone id.
 
 Every application gets the same settings, and a test checks the rendered
 OpenTofu: one login method pinned with `allowed_idps` and signed in to

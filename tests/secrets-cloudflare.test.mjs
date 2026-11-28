@@ -1,3 +1,4 @@
+
 import { test } from "node:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -11,7 +12,6 @@ import { Vault } from "../skills/bootstrap/scripts/secrets/vault.mjs";
 import { createHash } from "node:crypto";
 import { buildPolicies, bucketResource, cfClient, policiesMatch, resolvePermissions, s3Credentials, scriptResource, withBootstrapToken } from "../skills/bootstrap/scripts/secrets/cloudflare.mjs";
 import cloudflareR2 from "../skills/bootstrap/scripts/secrets/steps/cloudflare-r2.mjs";
-import cloudflareTokens from "../skills/bootstrap/scripts/secrets/steps/cloudflare-tokens.mjs";
 import { renderReal } from "./helpers.mjs";
 import { assertItemReasons, stubDeps, vaultResponder } from "./helpers-secrets.mjs";
 
@@ -102,7 +102,7 @@ function fakeCloudflare({ tamper, failCreateAt, groups = GROUPS, scripts: existi
   return { fetch, log, helper, stored, scripts };
 }
 
-function harness({ beta = false, cf = fakeCloudflare(), items, skippedEnvs, passAnswers, fail, step = cloudflareTokens, dir: given } = {}) {
+function harness({ beta = false, cf = fakeCloudflare(), items, skippedEnvs, passAnswers, fail, step = cloudflareR2, dir: given } = {}) {
   const dir = given ?? rendered(beta);
   if (skippedEnvs) {
     saveRun(dir, { answers: { owner: "sample-owner", name: "Sample Project", slug: "sample-project", zone_name: "example.test", beta }, modules: ["core"] });
@@ -197,154 +197,8 @@ test("a pasted token ID is refused before any API call", async () => {
   }
 });
 
-test("cloudflare-tokens creates four tokens, reads each back, stores, then sets", async () => {
-  const { ctx, deps, cf, run } = harness();
-  await run();
-  const posts = cf.log.filter(c => c.method === "POST");
-  assert.equal(posts.length, 4);
-  assert.deepEqual(posts.map(p => p.body.name), ["sample-project Preview", "sample-project Deploy", "sample-project Infra plan", "sample-project Infra apply"]);
-  for (const post of posts) {
-    assert.match(post.body.expires_on, /^2027-11-\d\dT\d\d:\d\d:\d\dZ$/);
-    assert.equal(post.body.expires_on, "2027-11-08T12:00:00Z");
-  }
-  const infraPlan = posts[2].body.policies;
-  assert.deepEqual(infraPlan.map(p => Object.keys(p.resources)[0]), [`${ACCOUNT_SCOPE}.${ACCOUNT}`, `${ZONE_SCOPE}.${ZONE}`]);
-  const reads = cf.log.filter(c => c.method === "GET" && /tokens\/tok\d$/.test(c.path));
-  assert.equal(reads.length, 4);
-  const order = deps.calls.map(label);
-  assert.ok(order.indexOf("pass-cli item create") > -1);
-  const lastRead = cf.log.findLastIndex(c => /tokens\/tok\d$/.test(c.path));
-  assert.ok(lastRead < cf.log.length, "reads happen against the API");
-  assert.ok(order.indexOf("pass-cli item create") < order.indexOf("gh secret set"));
-  const secrets = deps.calls.filter(c => c.cmd === "gh" && c.args[0] === "secret").map(c => [c.args[2], c.args.includes("--env") ? c.args[c.args.indexOf("--env") + 1] : null]);
-  assert.deepEqual(secrets, [
-    ["CLOUDFLARE_PREVIEW_TOKEN", null],
-    ["CLOUDFLARE_DEPLOY_TOKEN", "production"],
-    ["CLOUDFLARE_INFRA_PLAN_TOKEN", null],
-    ["CLOUDFLARE_INFRA_APPLY_TOKEN", "infra"],
-  ]);
-  const variables = deps.calls.filter(c => c.args[0] === "variable");
-  assert.equal(variables.length, 1);
-  assert.deepEqual(variables[0].args, ["variable", "set", "CLOUDFLARE_ACCOUNT_ID", "--repo", ctx.repo]);
-  assert.equal(variables[0].input, ACCOUNT);
-  const create = deps.calls.filter(c => c.args[0] === "item" && c.args[1] === "create").map(c => JSON.parse(c.input));
-  assert.deepEqual(create.map(i => i.title), ["Cloudflare Preview token", "Cloudflare Deploy token", "Cloudflare Infra plan token", "Cloudflare Infra apply token"]);
-  assert.deepEqual(create[0].sections[0].fields, [
-    { field_name: "token", field_type: "hidden", value: "cfut_value1" },
-    { field_name: "token id", field_type: "text", value: "tok1" },
-    { field_name: "expires", field_type: "text", value: "2027-11-08T12:00:00Z" },
-  ]);
-  assert.equal(cf.log.at(-1).method, "DELETE");
-  assertItemReasons(deps, { naming: create.map(i => i.title) });
-});
-
-test("with a beta environment one deploy token is set in both environments", async () => {
-  const { deps, cf, run } = harness({ beta: true });
-  await run();
-  assert.equal(cf.log.filter(c => c.method === "POST").length, 4);
-  const deploy = deps.calls.filter(c => c.args[2] === "CLOUDFLARE_DEPLOY_TOKEN");
-  assert.deepEqual(deploy.map(c => c.args[c.args.indexOf("--env") + 1]), ["production", "beta"]);
-  assert.equal(new Set(deploy.map(c => c.input)).size, 1);
-  assert.deepEqual(cloudflareTokens.secrets(loadContext(rendered(true))).filter(s => s.name === "CLOUDFLARE_DEPLOY_TOKEN").map(s => s.env), ["production", "beta"]);
-});
-
-test("a skipped environment's secret goes to repository level", async () => {
-  const { deps, run } = harness({ skippedEnvs: ["infra"] });
-  await run();
-  const apply = deps.calls.find(c => c.args[2] === "CLOUDFLARE_INFRA_APPLY_TOKEN");
-  assert.ok(!apply.args.includes("--env"));
-});
-
-test("a read-back mismatch stops before Pass and deletes what was created", async () => {
-  const cf = fakeCloudflare({ tamper: token => token.policies.at(-1).permission_groups.pop() });
-  const { deps, run } = harness({ cf });
-  await assert.rejects(run(), /did not match/);
-  assert.ok(deps.calls.every(c => c.cmd !== "pass-cli" || c.args[1] !== "create" || c.args[0] !== "item"), "nothing reached Pass");
-  assert.ok(deps.calls.every(c => c.cmd !== "gh"));
-  assert.ok(cf.log.some(c => c.method === "DELETE" && c.path.endsWith("/tokens/tok1")));
-  assert.ok(cf.log.some(c => c.method === "DELETE" && c.path.endsWith("/tokens/self")));
-});
-
-test("the bootstrap token is deleted even when a create fails", async () => {
-  const cf = fakeCloudflare({ failCreateAt: 3 });
-  const { deps, run } = harness({ cf });
-  await assert.rejects(run(), /create refused/);
-  const deleted = cf.log.filter(c => c.method === "DELETE").map(c => c.path.split("/").at(-1));
-  assert.deepEqual(deleted.sort(), ["self", "tok1", "tok2"]);
-  assert.ok(deps.calls.every(c => c.cmd !== "gh"));
-});
-
-test("no token value appears in exec args, logs or errors", async () => {
-  const { deps, run } = harness();
-  await run();
-  const secrets = ["cfut_value1", "cfut_value2", "cfut_value3", "cfut_value4", BOOTSTRAP];
-  for (const call of deps.calls) for (const secret of secrets) assert.ok(!call.args.some(arg => arg.includes(secret)), `${call.cmd} args`);
-  for (const secret of secrets) assert.ok(!deps.logs.join("\n").includes(secret));
-});
-
-test("an account id that isn't 32 hex characters is refused before anything happens", async () => {
-  const { deps, cf, run } = harness();
-  deps.prompt = async question => (/account id/i.test(question) ? "not-an-id" : ZONE);
-  await assert.rejects(run(), /account id/i);
-  assert.equal(cf.log.length, 0);
-});
-
-test("an item left by an earlier run stops a plain re-run before any token is made", async () => {
-  const { deps, cf, run } = harness({ items: [{ id: "old1", title: "Cloudflare Preview token", folder_id: "f1" }] });
-  await assert.rejects(run(), /earlier run left Cloudflare Preview token.*--rotate/);
-  assert.equal(cf.log.length, 0);
-  assert.ok(deps.calls.every(c => c.cmd !== "gh"));
-});
-
-test("rotation revokes the old token ids recorded in the previous items after the secrets are set", async () => {
-  const items = ["Preview", "Deploy", "Infra plan", "Infra apply"].map((name, i) => ({ id: `old${i}`, title: `Cloudflare ${name} token`, folder_id: "f1" }));
-  const passAnswers = { old0: "oldtok0", old1: "oldtok1", old2: "oldtok2", old3: "oldtok3" };
-  const { deps, cf, run } = harness({ items, passAnswers });
-  await run({ rotate: true });
-  const views = deps.calls.filter(c => c.args[0] === "item" && c.args[1] === "view");
-  assert.deepEqual(views.map(c => c.args.at(-1)), ["token id", "token id", "token id", "token id"]);
-  const deletes = cf.log.map((c, index) => ({ ...c, index })).filter(c => c.method === "DELETE" && /oldtok\d/.test(c.path));
-  assert.deepEqual(deletes.map(c => c.path.split("/").at(-1)), ["oldtok0", "oldtok1", "oldtok2", "oldtok3"]);
-  assert.ok(cf.log.findIndex(c => c.method === "DELETE" && c.path.endsWith("tokens/self")) > deletes.at(-1).index);
-  const lastSecret = deps.calls.map(label).lastIndexOf("gh secret set");
-  const trash = deps.calls.map(label).lastIndexOf("pass-cli item trash");
-  assert.ok(trash > lastSecret);
-  assertItemReasons(deps, { naming: ["Read the token id of the Cloudflare Preview token", "Move the old Cloudflare Deploy token"] });
-});
-
 const deletedTokens = cf => cf.log.filter(c => c.method === "DELETE").map(c => c.path.split("/").at(-1));
 const createsItem = title => (cmd, args, options) => cmd === "pass-cli" && args[0] === "item" && args[1] === "create" && JSON.parse(options.input).title === title;
-
-test("a Pass failure at the second token revokes it and the two after, and keeps the first", async () => {
-  const cf = fakeCloudflare();
-  const { run } = harness({ cf, fail: createsItem("Cloudflare Deploy token") });
-  await assert.rejects(run(), /pass-cli item create failed/);
-  assert.deepEqual(deletedTokens(cf).sort(), ["self", "tok2", "tok3", "tok4"]);
-});
-
-test("a GitHub failure at the second token keeps it and revokes the two after", async () => {
-  const cf = fakeCloudflare();
-  const { run } = harness({ cf, fail: (cmd, args) => cmd === "gh" && args[2] === "CLOUDFLARE_DEPLOY_TOKEN" });
-  await assert.rejects(run(), /Stored Cloudflare Deploy token in Pass; not set: CLOUDFLARE_DEPLOY_TOKEN/);
-  assert.deepEqual(deletedTokens(cf).sort(), ["self", "tok3", "tok4"]);
-});
-
-test("a failed store during rotation revokes only the old tokens already replaced", async () => {
-  const items = ["Preview", "Deploy", "Infra plan", "Infra apply"].map((name, i) => ({ id: `old${i}`, title: `Cloudflare ${name} token`, folder_id: "f1" }));
-  const cf = fakeCloudflare();
-  const { run } = harness({ cf, items, passAnswers: { old0: "oldtok0", old1: "oldtok1" }, fail: createsItem("Cloudflare Deploy token") });
-  await assert.rejects(run({ rotate: true }), /pass-cli item create failed/);
-  assert.deepEqual(deletedTokens(cf).filter(id => id.startsWith("oldtok")), ["oldtok0"]);
-});
-
-test("a revoke that fails is reported for the dashboard", async () => {
-  const cf = fakeCloudflare();
-  const inner = cf.fetch;
-  cf.fetch = async (url, init = {}) => (init.method === "DELETE" && url.endsWith("/tok3") ? failed(500, "nope") : inner(url, init));
-  const { deps, run } = harness({ cf, fail: createsItem("Cloudflare Deploy token") });
-  await assert.rejects(run(), /pass-cli item create failed/);
-  assert.match(deps.logs.join("\n"), /tok3.*revoke it in the dashboard/);
-});
 
 test("s3Credentials derives the key id and the SHA-256 secret", () => {
   assert.deepEqual(s3Credentials({ id: "abc", value: "secret" }), {
@@ -461,64 +315,12 @@ test("R2 rotation revokes the old tokens after the secrets are set", async () =>
 const oldItems = titles => titles.map((title, i) => ({ id: `old${i}`, title, folder_id: "f1" }));
 const oldTokens = { old0: "oldtok0", old1: "oldtok1", old2: "oldtok2", old3: "oldtok3" };
 
-test("a failed rotation at the third token revokes the first two old tokens and keeps the rest", async () => {
-  const cf = fakeCloudflare();
-  const items = oldItems(["Preview", "Deploy", "Infra plan", "Infra apply"].map(name => `Cloudflare ${name} token`));
-  const { run } = harness({ cf, items, passAnswers: oldTokens, fail: createsItem("Cloudflare Infra plan token") });
-  await assert.rejects(run({ rotate: true }), /pass-cli item create failed/);
-  assert.deepEqual(deletedTokens(cf).sort(), ["oldtok0", "oldtok1", "self", "tok3", "tok4"]);
-});
-
 test("a failed R2 rotation at the second pair keeps the second old token", async () => {
   const cf = fakeCloudflare();
   const items = oldItems(["R2 state read-write", "R2 state read-only"]);
   const { run } = r2({ cf, items, passAnswers: oldTokens, fail: createsItem("R2 state read-only") });
   await assert.rejects(run({ rotate: true }), /pass-cli item create failed/);
   assert.deepEqual(deletedTokens(cf).sort(), ["oldtok0", "self", "tok2"]);
-});
-
-test("a GitHub failure at a rotated token keeps its old token, which GitHub still holds", async () => {
-  const cf = fakeCloudflare();
-  const items = oldItems(["Preview", "Deploy", "Infra plan", "Infra apply"].map(name => `Cloudflare ${name} token`));
-  const { run } = harness({ cf, items, passAnswers: oldTokens, fail: (cmd, args) => cmd === "gh" && args[2] === "CLOUDFLARE_DEPLOY_TOKEN" });
-  await assert.rejects(run({ rotate: true }), /not set: CLOUDFLARE_DEPLOY_TOKEN/);
-  assert.deepEqual(deletedTokens(cf).sort(), ["oldtok0", "self", "tok3", "tok4"]);
-});
-
-test("a second project on the same account asks only for its zone id, and the first run's ids are stored", async () => {
-  const config = mkdtempSync(join(tmpdir(), "config-"));
-  const asking = harness();
-  const asked = [];
-  const inner = asking.deps.prompt;
-  asking.deps.prompt = async question => {
-    asked.push(question);
-    return inner(question);
-  };
-  await asking.run({ configDir: config });
-  assert.equal(asked.filter(question => /account id/i.test(question)).length, 1);
-  assert.equal(asked.filter(question => /zone id/i.test(question)).length, 1);
-  assert.equal(JSON.parse(readFileSync(join(config, "cloudflare.json"), "utf8")).account_id, ACCOUNT);
-
-  const next = harness();
-  const nextAsked = [];
-  const nextInner = next.deps.prompt;
-  next.deps.prompt = async question => {
-    nextAsked.push(question);
-    return nextInner(question);
-  };
-  await next.run({ configDir: config });
-  assert.equal(nextAsked.some(question => /account id/i.test(question)), false);
-  assert.equal(nextAsked.some(question => /zone id/i.test(question)), true);
-
-  const r2 = harness({ step: cloudflareR2 });
-  const r2Asked = [];
-  const r2Inner = r2.deps.prompt;
-  r2.deps.prompt = async question => {
-    r2Asked.push(question);
-    return r2Inner(question);
-  };
-  await r2.run({ configDir: config });
-  assert.equal(r2Asked.some(question => /account id/i.test(question)), false);
 });
 
 function withoutTokens(version) {
@@ -531,34 +333,6 @@ function withoutTokens(version) {
   writeFileSync(path, JSON.stringify(state));
   return dir;
 }
-
-test("a missing token definitions file names both plugin versions and the command to write it", () => {
-  const dir = withoutTokens("0123456789ab");
-  const current = pluginVersion();
-  const render = fileURLToPath(new URL("../skills/bootstrap/scripts/render.mjs", import.meta.url));
-  assert.throws(() => cloudflareTokens.secrets(loadContext(dir)), error => {
-    assert.ok(error.message.startsWith(`Can't read ${join(dir, ".bootstrap", "cloudflare", "tokens.json")}: `));
-    assert.match(error.message, /rendered by plugin 0123456789ab/);
-    assert.ok(error.message.includes(`the current plugin is ${current}`));
-    assert.ok(error.message.includes(`node ${render} --modules core,cloudflare-opentofu --answers ${join(dir, ".bootstrap", "answers.json")} --dest ${dir} --bootstrap-only`));
-    return true;
-  });
-});
-
-test("a project with no recorded plugin version is called an older plugin's", () => {
-  const dir = withoutTokens(null);
-  assert.throws(() => cloudflareTokens.secrets(loadContext(dir)), /rendered by an older plugin and the current plugin is /);
-});
-
-test("a malformed token definitions file reports the parse error, not a missing file", () => {
-  const dir = withoutTokens("0123456789ab");
-  writeFileSync(join(dir, ".bootstrap", "cloudflare", "tokens.json"), "{ not json");
-  assert.throws(() => cloudflareTokens.secrets(loadContext(dir)), error => {
-    assert.match(error.message, /tokens\.json/);
-    assert.doesNotMatch(error.message, /--bootstrap-only/);
-    return true;
-  });
-});
 
 const IDENTITY_TOKENS = [
   { token: "Infra plan", secret: "CLOUDFLARE_INFRA_PLAN_TOKEN", env: null, permissions: ["Workers R2 Storage Read", "Access: Organizations, Identity Providers, and Groups Read", "Access: Apps Read", "Access: Policies Read", "Access: Service Tokens Read", "Turnstile Sites Read"] },
@@ -576,50 +350,6 @@ function stackDir(tokens, modules, { tokensFile = true } = {}) {
   }
   return dir;
 }
-
-test("a stack with no zone-scoped tokens is never asked for a zone id and gets account-only policies", async () => {
-  const asked = [];
-  const { deps, cf, run } = harness({ dir: stackDir(IDENTITY_TOKENS, ["core", "cloudflare-identity"]) });
-  const prompt = deps.prompt;
-  deps.prompt = async question => {
-    asked.push(question);
-    return prompt(question);
-  };
-  await run();
-  assert.equal(asked.some(question => /zone id/i.test(question)), false);
-  const created = cf.log.filter(entry => entry.method === "POST");
-  assert.equal(created.length, 2);
-  for (const entry of created) assert.deepEqual([...new Set(entry.body.policies.flatMap(policy => Object.keys(policy.resources)))], [`${ACCOUNT_SCOPE}.${ACCOUNT}`]);
-  const secrets = deps.calls.filter(c => c.cmd === "gh" && c.args[0] === "secret").map(c => [c.args[2], c.args.includes("--env") ? c.args[c.args.indexOf("--env") + 1] : null]);
-  assert.deepEqual(secrets, [["CLOUDFLARE_INFRA_PLAN_TOKEN", null], ["CLOUDFLARE_INFRA_APPLY_TOKEN", "infra"]]);
-  assert.ok(deps.logs.some(line => /The two Cloudflare tokens are stored/.test(line)));
-});
-
-test("a stack with zone-scoped tokens is still asked for its zone id", async () => {
-  const asked = [];
-  const { deps, run } = harness({});
-  const prompt = deps.prompt;
-  deps.prompt = async question => {
-    asked.push(question);
-    return prompt(question);
-  };
-  await run();
-  assert.equal(asked.filter(question => /zone id/i.test(question)).length, 1);
-});
-
-test("a token with zone permissions that its definition doesn't mark as zone-scoped is refused before anything is created", async () => {
-  const tokens = [{ token: "Infra plan", secret: "CLOUDFLARE_INFRA_PLAN_TOKEN", env: null, permissions: ["DNS Read"] }];
-  const { cf, run } = harness({ dir: stackDir(tokens, ["core", "cloudflare-identity"]) });
-  await assert.rejects(run(), /Infra plan.*zone/);
-  assert.equal(cf.log.filter(entry => entry.method === "POST").length, 0);
-});
-
-test("the missing token definitions message names the stack module that was rendered", () => {
-  for (const stack of ["cloudflare-identity", "cloudflare-opentofu"]) {
-    const dir = stackDir([], ["core", stack], { tokensFile: false });
-    assert.throws(() => cloudflareTokens.secrets(loadContext(dir)), error => error.message.includes(`--modules core,${stack} `));
-  }
-});
 
 test("the stack's token definitions mark exactly the zone-scoped tokens", () => {
   for (const beta of [true, false]) {
@@ -678,103 +408,6 @@ function workerRun(options = {}) {
   const made = harness({ ...options, dir, cf });
   return { ...made, cf, dir };
 }
-
-test("the Workers a project needs are created as 404 stubs before the scoped tokens, and the helper token is deleted", async () => {
-  const { cf, deps, run } = workerRun({ beta: true });
-  await run();
-  const helperCreate = cf.helper.find(entry => entry.method === "POST");
-  assert.equal(helperCreate.body.policies[0].permission_groups[0].id, ADMIN_ID);
-  assert.deepEqual(Object.keys(helperCreate.body.policies[0].resources), [`${ACCOUNT_SCOPE}.${ACCOUNT}`]);
-  assert.match(helperCreate.body.expires_on, /^2026-11-08T13:00:00Z$/);
-  const puts = cf.helper.filter(entry => entry.method === "PUT");
-  assert.deepEqual(puts.map(entry => entry.path.split("/").at(-1)).sort(), ["sample-project-beta", "sample-project-preview", "sample-project-production"]);
-  for (const put of puts) {
-    assert.equal(put.auth, "Bearer cfut_helper");
-    assert.equal(put.body.metadata.main_module, "worker.js");
-    assert.match(put.body.metadata.compatibility_date, /^\d{4}-\d{2}-\d{2}$/);
-    assert.deepEqual(Object.keys(put.body.metadata).sort(), ["compatibility_date", "main_module"]);
-    assert.match(put.source, /status: 404/);
-  }
-  const deleted = cf.helper.filter(entry => entry.method === "DELETE").map(entry => entry.path.split("/").at(-1));
-  assert.deepEqual(deleted, ["helper"]);
-  const firstScoped = cf.log.findIndex(entry => entry.method === "POST");
-  assert.ok(firstScoped >= 0);
-  assert.match(deps.logs.join("\n"), /Created the stub Worker sample-project-preview/);
-  assert.doesNotMatch(deps.logs.join("\n"), /cfut_/);
-});
-
-test("a Worker that already exists is left alone and only its tag is read", async () => {
-  const { cf, deps, run } = workerRun({ scripts: ["sample-project-production"] });
-  await run();
-  const puts = cf.helper.filter(entry => entry.method === "PUT").map(entry => entry.path.split("/").at(-1));
-  assert.deepEqual(puts, ["sample-project-preview"]);
-  assert.match(deps.logs.join("\n"), /Worker sample-project-production already exists/);
-  const deploy = cf.stored.get("tok2");
-  const worker = deploy.policies.find(policy => policy.permission_groups[0].id === EDITOR_ID);
-  assert.deepEqual(worker.resources, { [`${ACCOUNT_SCOPE}.${ACCOUNT}`]: { [`${WORKER_SCOPE}.${tagOf("sample-project-production")}`]: "*" } });
-});
-
-test("scoped tokens use each Worker's tag and never its name", async () => {
-  const { cf, run } = workerRun({ beta: true });
-  await run();
-  const preview = cf.stored.get("tok1").policies.find(policy => policy.permission_groups[0].id === EDITOR_ID);
-  assert.deepEqual(Object.keys(preview.resources[`${ACCOUNT_SCOPE}.${ACCOUNT}`]), [`${WORKER_SCOPE}.${tagOf("sample-project-preview")}`]);
-  const deploy = cf.stored.get("tok2").policies.find(policy => policy.permission_groups[0].id === EDITOR_ID);
-  assert.deepEqual(Object.keys(deploy.resources[`${ACCOUNT_SCOPE}.${ACCOUNT}`]).sort(), [tagOf("sample-project-production"), tagOf("sample-project-beta")].map(tag => `${WORKER_SCOPE}.${tag}`).sort());
-  assert.ok(!JSON.stringify([...cf.stored.values()]).includes("sample-project-production"));
-  const infra = cf.stored.get("tok3");
-  assert.ok(!JSON.stringify(infra.policies).includes(WORKER_SCOPE));
-});
-
-test("the helper token is deleted even when creating a Worker fails, and no scoped token is made", async () => {
-  const { cf, run } = workerRun({ failPutAt: 2 });
-  await assert.rejects(run(), /upload refused/);
-  assert.deepEqual(cf.helper.filter(entry => entry.method === "DELETE").map(entry => entry.path.split("/").at(-1)), ["helper"]);
-  assert.equal(cf.log.filter(entry => entry.method === "POST").length, 0);
-  assert.ok(cf.log.some(entry => entry.method === "DELETE" && entry.path.endsWith("/tokens/self")));
-});
-
-test("a helper token that can't be deleted is reported for the dashboard", async () => {
-  const cf = fakeCloudflare();
-  const inner = cf.fetch;
-  cf.fetch = async (url, init = {}) => (init.method === "DELETE" && url.endsWith("/tokens/helper") ? failed(500, "nope") : inner(url, init));
-  const { deps, run } = harness({ cf, dir: rendered(false) });
-  await run();
-  assert.match(deps.logs.join("\n"), /Couldn't delete the Workers helper token.*revoke it in the dashboard/);
-});
-
-test("the Worker names follow the project's wrangler configuration", async () => {
-  const dir = rendered(false);
-  const path = join(dir, "wrangler.jsonc");
-  const text = readFileSync(path, "utf8").replace('"name": "sample-project"', '"name": "renamed"').replace('"preview": {', '"preview": {\n      "name": "renamed-pr-previews",');
-  writeFileSync(path, text);
-  const { cf, run } = workerRun({ dir });
-  await run();
-  assert.deepEqual(cf.helper.filter(entry => entry.method === "PUT").map(entry => entry.path.split("/").at(-1)).sort(), ["renamed-pr-previews", "renamed-production"]);
-});
-
-test("a wrangler configuration that can't be parsed stops the run before the bootstrap token is asked for", async () => {
-  const dir = rendered(false);
-  const path = join(dir, "wrangler.jsonc");
-  writeFileSync(path, readFileSync(path, "utf8").replace('"name": "sample-project",', '"name": "sample-project", // trailing'));
-  const { cf, run } = workerRun({ dir });
-  await assert.rejects(run(), /Can't read the Worker names from .*wrangler\.jsonc/);
-  assert.equal(cf.log.length, 0);
-});
-
-test("a stack with no per-Worker tokens makes no helper token and touches no scripts", async () => {
-  const { cf, run } = harness({ dir: stackDir(IDENTITY_TOKENS, ["core", "cloudflare-identity"]) });
-  await run();
-  assert.equal(cf.helper.length, 0);
-  assert.ok(cf.log.every(entry => !/workers\/scripts/.test(entry.path)));
-});
-
-test("a token with a Workers role but no Workers listed, or Workers listed without the role, is refused", async () => {
-  const roleOnly = [{ token: "Preview", secret: "CLOUDFLARE_PREVIEW_TOKEN", env: null, permissions: ["Individual Workers Editor"] }];
-  await assert.rejects(harness({ dir: stackDir(roleOnly, ["core", "cloudflare-opentofu"]) }).run(), /Preview.*workers/);
-  const listedOnly = [{ token: "Preview", secret: "CLOUDFLARE_PREVIEW_TOKEN", env: null, workers: ["preview"], permissions: ["Account Settings Read"] }];
-  await assert.rejects(harness({ dir: stackDir(listedOnly, ["core", "cloudflare-opentofu"]) }).run(), /Preview.*Individual Workers/);
-});
 
 test("the rendered token definitions scope preview and deploy to their own Workers and keep no Workers Scripts Write", () => {
   for (const beta of [true, false]) {

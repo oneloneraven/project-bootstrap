@@ -55,7 +55,7 @@ for (const item of cases) {
   test(`${name}: there is one step per secret the project has, in order`, () => {
     const text = read(dir, WORKFLOW);
     assert.deepEqual(secretSteps(text).map(step => step.match(/- name: Set (\w+) on the Worker/)[1]), wanted);
-    assert.equal(steps(text).length, 2 + wanted.length);
+    assert.equal(steps(text).length, 3 + wanted.length);
   });
 
   test(`${name}: each secret is in its own step's env only, passed on stdin and checked for empty`, () => {
@@ -72,7 +72,8 @@ for (const item of cases) {
       const secret = step.match(/- name: Set (\w+) on the Worker/)[1];
       const others = Object.values(SECRETS).filter(other => other !== secret);
       for (const other of others) assert.ok(!step.includes(other), `${secret} step mentions ${other}`);
-      assert.match(step, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_DEPLOY_TOKEN \}\}/);
+      assert.doesNotMatch(step, /secrets\.CLOUDFLARE_/);
+      assert.doesNotMatch(step, /CLOUDFLARE_API_TOKEN/);
       assert.match(step, /CLOUDFLARE_ACCOUNT_ID: \$\{\{ vars\.CLOUDFLARE_ACCOUNT_ID \}\}/);
       assert.match(step, new RegExp(`^ {10}${secret}: \\$\\{\\{ secrets\\.${secret} \\}\\}$`, "m"));
       const run = step.slice(step.indexOf("        run: |\n"));
@@ -106,10 +107,10 @@ for (const item of cases) {
   });
 
   test(`${name}: the workflow is valid YAML`, () => {
-    const script = "import sys, yaml; d = yaml.safe_load(open(sys.argv[1])); j = d['jobs']; assert list(j) == ['sync']; assert d['permissions'] == {'contents': 'read'}; print(len(j['sync']['steps']))";
+    const script = "import sys, yaml; d = yaml.safe_load(open(sys.argv[1])); j = d['jobs']; assert list(j) == ['sync']; assert d['permissions'] == {'contents': 'read'}; assert j['sync']['permissions'] == {'contents': 'read', 'id-token': 'write'}; print(len(j['sync']['steps']))";
     const result = spawnSync("python3", ["-I", "-c", script, join(dir, WORKFLOW)], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(Number(result.stdout), 2 + wanted.length);
+    assert.equal(Number(result.stdout), 3 + wanted.length);
   });
 }
 
@@ -190,9 +191,9 @@ test("a full project with a beta, admin and turnstile renders a workflow that pa
     "import sys, yaml",
     "d = yaml.safe_load(open(sys.argv[1]))",
     "steps = d['jobs']['sync']['steps']",
-    "assert [s.get('name') for s in steps[2:]] == ['Set OWNER_EMAIL on the Worker', 'Set TURNSTILE_SECRET_KEY on the Worker']",
+    "assert [s.get('name') for s in steps[3:]] == ['Set OWNER_EMAIL on the Worker', 'Set TURNSTILE_SECRET_KEY on the Worker']",
     "assert d['jobs']['sync']['environment'] == 'production'",
-    "assert 'OWNER_EMAIL' not in steps[3]['env'] and 'TURNSTILE_SECRET_KEY' not in steps[2]['env']",
+    "assert 'OWNER_EMAIL' not in steps[4]['env'] and 'TURNSTILE_SECRET_KEY' not in steps[3]['env']",
     "print('ok')",
   ].join("\n");
   const parsed = spawnSync("python3", ["-I", "-c", script, join(dir, WORKFLOW)], { encoding: "utf8" });

@@ -4,6 +4,7 @@ import { dirname, isAbsolute, join, normalize, relative, resolve, sep } from "no
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { validateAnswers } from "./answers.mjs";
+import { CORAXIA_ACTION_SHA } from "./coraxia.mjs";
 import { maxSlugLength, mergePolicies, resolveModules } from "./modules.mjs";
 import { loadState, saveRun } from "./state.mjs";
 import { describeDropped, droppedPermissions } from "./token-permissions.mjs";
@@ -109,6 +110,7 @@ function deriveKeys(modules, answers, modulesDir) {
     screening_table: screeningTable(screening),
     screening_checked: screening.map(row => row.screenedOn).sort().at(-1) ?? "",
     allow_builds_yaml: allowBuildsYaml(modules),
+    coraxia_action_sha: CORAXIA_ACTION_SHA,
     release_paths_json: formatJson({
       noneAllowed: [...new Set(modules.flatMap(m => m.releasePaths?.noneAllowed ?? []))],
       noneForbidden: [...new Set(modules.flatMap(m => m.releasePaths?.noneForbidden ?? []))],

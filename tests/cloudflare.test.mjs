@@ -172,9 +172,9 @@ test("the repository-level fallback is conditional on the check failing", () => 
 test("secret commands use --env normally and repository level only on the fallback", () => {
   const manual = section(moduleDoc, "## 5. Manual steps");
   const baseManual = section(baseDoc, "## 5. Manual steps");
-  assert.match(baseManual, /CLOUDFLARE_INFRA_APPLY_TOKEN --repo \$R --env infra/);
+  assert.doesNotMatch(baseManual, /CLOUDFLARE_(DEPLOY|INFRA_APPLY|INFRA_PLAN|PREVIEW)_TOKEN/);
   assert.match(baseManual, /TF_STATE_ACCESS_KEY_ID --repo \$R --env infra/);
-  assert.match(baseManual, /recorded\s+an\s+environment as skipped/);
+  assert.match(baseManual, /If `infra` was skipped, set the read-write pair at repository level too/);
   assert.doesNotMatch(baseManual, /On a free private repo/);
   assert.doesNotMatch(manual, /secret set(?! (?:TURNSTILE_SECRET_KEY|OWNER_EMAIL) --env production --repo \$R)/);
 });
@@ -215,27 +215,28 @@ const tokensIn = dir => JSON.parse(read(dir, ".bootstrap/cloudflare/tokens.json"
 const dashboardLabels = { "Single Redirect": "Dynamic URL Redirects" };
 const normalise = names => names.map(name => name.replace(/\s*\(.*\)$/, "").replace(/\bEdit$/, "Write").replace(/^Single Redirect\b/, dashboardLabels["Single Redirect"])).sort();
 
+const ENVIRONMENT_OF = { Preview: ["preview"], Deploy: ["production", "beta"], "Infra plan": ["plan"], "Infra apply": ["infra"] };
+
 function readmeTokens(dir, beta) {
-  const section = read(dir, ".bootstrap/vault/infra/README.md").split("### Cloudflare API tokens")[1].split("###")[0];
+  const section = read(dir, ".bootstrap/vault/infra/README.md").split("### Cloudflare credentials")[1].split("###")[0];
   return section.split("\n").filter(line => /^\| (Preview|Deploy|Infra plan|Infra apply) \|/.test(line)).map(line => {
-    const [, token, secret, permissions] = line.split("|").map(cell => cell.trim());
-    const [name, scope] = secret.match(/^`([A-Z_]+)` \((.*)\)$/).slice(1);
-    const env = scope === "repository" ? null : [...scope.matchAll(/`([a-z]+)`/g)].map(m => m[1]).filter(e => beta || e !== "beta");
+    const [, token, scope, permissions] = line.split("|").map(cell => cell.trim());
+    const env = [...scope.matchAll(/`([a-z]+)`/g)].map(m => m[1]).filter(e => beta || e !== "beta");
     const names = permissions.replace(/(Account|Zone): /g, "").split(/[,.]\s*/).map(s => s.trim()).filter(Boolean);
-    return { token, secret: name, env, permissions: normalise(names) };
+    return { token, env, permissions: normalise(names) };
   });
 }
 
 for (const [label, dir, beta] of [["with beta", withBeta, true], ["without beta", noBeta, false]]) {
   test(`every rendered token entry matches the README table ${label}`, () => {
-    const rendered = tokensIn(dir).map(({ token, secret, env, permissions }) => ({ token, secret, env, permissions: normalise(permissions) }));
+    const rendered = tokensIn(dir).map(({ token, permissions }) => ({ token, env: ENVIRONMENT_OF[token].filter(e => beta || e !== "beta"), permissions: normalise(permissions) }));
     assert.deepEqual(rendered, readmeTokens(dir, beta));
   });
 }
 
-test("the deploy token's environments follow the beta answer", () => {
-  assert.deepEqual(tokensIn(withBeta).find(t => t.token === "Deploy").env, ["production", "beta"]);
-  assert.deepEqual(tokensIn(noBeta).find(t => t.token === "Deploy").env, ["production"]);
+test("the deploy credential's environments follow the beta answer", () => {
+  assert.deepEqual(tokensIn(withBeta).find(t => t.token === "Deploy").workers, ["production", "beta"]);
+  assert.deepEqual(tokensIn(noBeta).find(t => t.token === "Deploy").workers, ["production"]);
 });
 
 test("the README lists the infra plan token's permissions explicitly", () => {
@@ -358,14 +359,15 @@ test("the bootstrap skill documents adopting a module in an existing repository"
   assert.match(adopting, /nothing outside `\.bootstrap\/`/);
 });
 
-test("the docs say tokens are scoped to the project's own Workers, which the bootstrap creates as stubs, and how to reissue", () => {
+test("the docs say credentials are scoped to the project's own Workers by tag, and that Coraxia mints them", () => {
   const readme = read(withBeta, ".bootstrap/vault/infra/README.md");
   assert.match(readme, /Individual Workers Editor \(this project's `preview` Worker only\)/);
-  assert.match(readme, /### Reissuing tokens with per-Worker scope/);
-  assert.match(readme, /`sample-project-preview`, `sample-project-production` and, with a\nbeta, `sample-project-beta`/);
+  assert.match(readme, /### Cloudflare credentials/);
+  assert.match(readme, /`sample-project-preview`, `sample-project-production` and,\nwith a beta, `sample-project-beta`/);
   assert.doesNotMatch(readme.split("\n").filter(line => line.startsWith("| ")).join("\n"), /Workers Scripts (Write|Edit)/);
   assert.match(readme, /Workers Scripts Read is account-scoped too, so the Deploy token can read every Worker's code and settings in the account, but not its secrets/);
-  assert.match(moduleDoc, /The bootstrap creates empty Workers before the first deploy/);
-  assert.match(baseDoc, /"Individual Workers Editor"\s+permission\s+and\s+`"workers": \[\.\.\.\]`/);
-  assert.match(baseDoc, /"Workers Admin"/);
+  assert.match(readme, /repository-move\nrunbook in the vault, not by re-rendering/);
+  assert.match(moduleDoc, /carry placeholder Worker tags until the first deploy has created each Worker/);
+  assert.match(baseDoc, /"Individual Workers Editor"\s+permission\s+sets\s+`"workers": \[\.\.\.\]`/);
+  assert.match(baseDoc, /coraxia-policy\.mjs/);
 });

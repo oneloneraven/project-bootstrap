@@ -109,7 +109,7 @@ for (const [name, { dir, beta }] of Object.entries(withD1)) {
     assert.match(recordStep.run, /time-travel restore sample-project --bookmark=\$BOOKMARK/);
     assert.equal(stepNamed(job, "Apply D1 migrations").run, `pnpm exec wrangler d1 migrations apply sample-project --env ${env} --remote`);
     for (const step of [recordStep, stepNamed(job, "Apply D1 migrations")]) {
-      assert.equal(step.env.CLOUDFLARE_API_TOKEN, "${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}");
+      assert.equal(step.env.CLOUDFLARE_API_TOKEN, undefined);
       assert.equal(step.env.CLOUDFLARE_ACCOUNT_ID, "${{ vars.CLOUDFLARE_ACCOUNT_ID }}");
     }
   });
@@ -125,7 +125,7 @@ for (const [name, { dir, beta }] of Object.entries(withD1)) {
     assert.doesNotMatch(create, /sed '\/\^\[\[:space:\]\]\*\\\/\\\/|jq .*\.env\.preview/);
     assert.match(create, /wrangler d1 migrations apply "\$DB_NAME" -c \.wrangler-preview\.jsonc --env preview --remote/);
     assert.match(stepNamed(wf.jobs.preview, "Upload the Preview").run, /wrangler preview -c \.wrangler-preview\.jsonc --env preview --name/);
-    assert.equal(stepNamed(wf.jobs.preview, "Create and migrate the Preview database").env.CLOUDFLARE_API_TOKEN, "${{ secrets.CLOUDFLARE_PREVIEW_TOKEN }}");
+    assert.equal(stepNamed(wf.jobs.preview, "Create and migrate the Preview database").env.CLOUDFLARE_API_TOKEN, undefined);
     const cleanup = stepNames(wf.jobs.cleanup);
     assert.ok(cleanup.indexOf("Delete the Preview") > -1 && cleanup.indexOf("Delete the Preview database") > cleanup.indexOf("Delete the Preview"));
     assert.equal(stepNamed(wf.jobs.cleanup, "Delete the Preview database").if, "always()");
@@ -149,7 +149,7 @@ for (const [name, dir] of Object.entries(without)) {
       }
     }
     for (const file of ["wrangler.jsonc", ".bootstrap/cloudflare/tokens.json", "package.json"]) assert.ok(JSON.parse(read(dir, file).replace(/^\s*\/\/.*$/gm, "")), file);
-    assert.equal(workflow(dir, "preview.yml").jobs.cleanup.steps.length, 3);
+    assert.equal(workflow(dir, "preview.yml").jobs.cleanup.steps.length, 4);
   });
 }
 

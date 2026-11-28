@@ -1,0 +1,1 @@
+export const CORAXIA_ACTION_SHA = "fcf81f8b3528ee39e0c3a20a9c42d393f792b0f1";
