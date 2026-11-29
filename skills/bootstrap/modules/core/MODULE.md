@@ -291,3 +291,58 @@ that Auto-archive items' filter is `is:closed updated:<@today-2w`.
 Without the template, expect exactly these five instead: Item added to
 project, Item closed, Pull request merged, Auto-add to project, Auto-archive
 items.
+
+### Coraxia's read-only GitHub App
+
+Coraxia (the One Lone Raven Core Suite's credential broker) reads Actions,
+Contents and Metadata through its own GitHub App. It isn't part of a new
+project's checklist; the maintainer runs it once, from the Coraxia project.
+
+**Do:** run
+`node <skill dir>/scripts/secrets.mjs coraxia-app <Coraxia project dir>`.
+It opens the page to create `<owner>-coraxia` (read-only Actions, Contents
+and Metadata; no events; webhook off), stores the key in Proton Pass (in a
+folder named after the owner), converts it to PKCS#8 in process and sets the
+Worker secret `GITHUB_APP_PRIVATE_KEY` with
+`pnpm exec wrangler secret put GITHUB_APP_PRIVATE_KEY --env production` in
+the project directory, with the key on stdin. It then waits for the install:
+choose **All repositories**. It prints the App id, which goes to the agent
+for `GITHUB_APP_ID`; the step never edits `wrangler.jsonc`.
+
+If wrangler fails, run `pnpm exec wrangler login` and re-run: the step finds
+the App in Pass, doesn't create a second one, and sends the stored key again.
+GitHub has no API to make a new App key, so `--rotate` only explains the
+by-hand route.
+
+### Coraxia's broker token
+
+Coraxia's broker mints short-lived Cloudflare tokens from a parent account
+API token whose only permission is managing account API tokens. Cloudflare
+refuses to let a token create one that manages tokens, so the maintainer
+makes this one in the dashboard.
+
+**Do:** Cloudflare dashboard → **Manage Account** → **Account API Tokens** →
+**Create Token** → **Custom token**. Name it `Coraxia broker`, give it only
+Account → **Account API Tokens: Edit**, scope it to the account, and set it to
+expire in one year. Copy the value once. Then run
+`node <skill dir>/scripts/secrets.mjs coraxia-broker-token <Coraxia project dir>`.
+Give the account id when asked, type the owner's email (the address used to
+sign in to Access) at the hidden prompt, and paste the token at the hidden
+prompt (the long value from the Copy button, not the token ID).
+
+The script verifies the token is active, reads its permissions back to check
+it holds one permission, about account API tokens, and prints its name and expiry for
+you to confirm. It stores the token in Proton Pass in the project's folder
+(value hidden, with the token id, expiry and owner email), then sets the Worker
+secrets `CLOUDFLARE_BROKER_TOKEN` and `OWNER_EMAIL` with
+`pnpm exec wrangler secret put <name> --env production` in the project
+directory, each value on stdin. It prints the token id: add it to Guardian's
+known tokens as "Coraxia broker".
+
+**Rerun:** without `--rotate`, the step finds the token in Pass and sends the
+stored values to the Worker again (run `pnpm exec wrangler login` first if
+wrangler failed). To rotate, make a new `Coraxia broker` token in the
+dashboard and run with `--rotate`: the step verifies the new token, sets it on
+the Worker, deletes the old token by id using the new one, and then bins the
+old Pass item, so there is never a gap. If setting the Worker fails, the old
+token stays in use.
