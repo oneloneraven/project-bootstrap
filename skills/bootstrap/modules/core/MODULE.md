@@ -295,29 +295,32 @@ by-hand route.
 ### Coraxia's broker token
 
 Coraxia's broker mints short-lived Cloudflare tokens from a parent account
-API token whose only permission is creating account API tokens.
+API token whose only permission is managing account API tokens. Cloudflare
+refuses to let a token create one that manages tokens, so the maintainer
+makes this one in the dashboard.
 
-**Do:** first make a bootstrap token, as in `cloudflare-tofu-base:1`: Cloudflare
-dashboard → Manage Account → Account API Tokens → Create Token → Custom token,
-with only Account: Account API Tokens: Edit, expiring today. Then run
+**Do:** Cloudflare dashboard → **Manage Account** → **Account API Tokens** →
+**Create Token** → **Custom token**. Name it `Coraxia broker`, give it only
+Account → **Account API Tokens: Edit**, scope it to the account, and set it to
+expire in one year. Copy the value once. Then run
 `node <skill dir>/scripts/secrets.mjs coraxia-broker-token <Coraxia project dir>`.
-Paste the bootstrap token at the hidden prompt, give the account id when asked,
-and type the owner's email (the address used to sign in to Access) at the
-hidden prompt.
+Give the account id when asked, type the owner's email (the address used to
+sign in to Access) at the hidden prompt, and paste the token at the hidden
+prompt (the long value from the Copy button, not the token ID).
 
-The script creates the account token `Coraxia broker` with the one permission
-group `Account API Tokens Write`, scoped to the account and expiring in a year.
-It reads the token back to check its policies, stores it in Proton Pass in the
-project's folder (value hidden, with the token id, expiry and owner email), and
-sets the Worker secrets `CLOUDFLARE_BROKER_TOKEN` and `OWNER_EMAIL` with
+The script verifies the token is active, reads its permissions back to check
+it holds one permission, about account API tokens, and prints its name and expiry for
+you to confirm. It stores the token in Proton Pass in the project's folder
+(value hidden, with the token id, expiry and owner email), then sets the Worker
+secrets `CLOUDFLARE_BROKER_TOKEN` and `OWNER_EMAIL` with
 `pnpm exec wrangler secret put <name> --env production` in the project
-directory, each value on stdin. If the permission name matches no group or
-more than one, it stops and lists the candidates. It prints the token id: add
-it to Guardian's known tokens as "Coraxia broker".
+directory, each value on stdin. It prints the token id: add it to Guardian's
+known tokens as "Coraxia broker".
 
 **Rerun:** without `--rotate`, the step finds the token in Pass and sends the
 stored values to the Worker again (run `pnpm exec wrangler login` first if
-wrangler failed). With `--rotate`, it creates a new token, stores it, sets it
-on the Worker, and only then deletes the old token by id, so there is never a
-gap. If setting the Worker fails, the new token is rolled back and the old one
-stays in use.
+wrangler failed). To rotate, make a new `Coraxia broker` token in the
+dashboard and run with `--rotate`: the step verifies the new token, sets it on
+the Worker, deletes the old token by id using the new one, and then bins the
+old Pass item, so there is never a gap. If setting the Worker fails, the old
+token stays in use.
