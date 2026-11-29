@@ -11,7 +11,7 @@ export function stubDeps(respond = () => ({ status: 0, stdout: "", stderr: "" })
     calls,
     logs,
     exec: async (cmd, args, options = {}) => {
-      calls.push({ cmd, args, input: options.input, env: options.env });
+      calls.push({ cmd, args, input: options.input, env: options.env, cwd: options.cwd });
       return { status: 0, stdout: "", stderr: "", ...(await respond(cmd, args, options)) };
     },
     prompt: async () => "",

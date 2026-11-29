@@ -1,9 +1,9 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 
-function exec(cmd, args, { input, env } = {}) {
+function exec(cmd, args, { input, env, cwd } = {}) {
   return new Promise(resolve => {
-    const child = spawn(cmd, args, { stdio: "pipe", ...(env && { env: { ...process.env, ...env } }) });
+    const child = spawn(cmd, args, { stdio: "pipe", ...(cwd && { cwd }), ...(env && { env: { ...process.env, ...env } }) });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", chunk => (stdout += chunk));

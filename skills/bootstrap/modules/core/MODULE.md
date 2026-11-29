@@ -269,3 +269,25 @@ that Auto-archive items' filter is `is:closed updated:<@today-2w`.
 Without the template, expect exactly these five instead: Item added to
 project, Item closed, Pull request merged, Auto-add to project, Auto-archive
 items.
+
+### Coraxia's read-only GitHub App
+
+Coraxia (the One Lone Raven Core Suite's credential broker) reads Actions,
+Contents and Metadata through its own GitHub App. It isn't part of a new
+project's checklist; the maintainer runs it once, from the Coraxia project.
+
+**Do:** run
+`node <skill dir>/scripts/secrets.mjs coraxia-app <Coraxia project dir>`.
+It opens the page to create `<owner>-coraxia` (read-only Actions, Contents
+and Metadata; no events; webhook off), stores the key in Proton Pass (in a
+folder named after the owner), converts it to PKCS#8 in process and sets the
+Worker secret `GITHUB_APP_PRIVATE_KEY` with
+`pnpm exec wrangler secret put GITHUB_APP_PRIVATE_KEY --env production` in
+the project directory, with the key on stdin. It then waits for the install:
+choose **All repositories**. It prints the App id, which goes to the agent
+for `GITHUB_APP_ID`; the step never edits `wrangler.jsonc`.
+
+If wrangler fails, run `pnpm exec wrangler login` and re-run: the step finds
+the App in Pass, doesn't create a second one, and sends the stored key again.
+GitHub has no API to make a new App key, so `--rotate` only explains the
+by-hand route.
