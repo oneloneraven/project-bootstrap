@@ -10,7 +10,7 @@ import { Vault } from "./secrets/vault.mjs";
 
 export { storeThenSet };
 
-export const STEP_NAMES = ["release-app", "board-app", "board-app-repo", "board-token", "coraxia-app", "android-keystore", "cloudflare-tokens", "cloudflare-r2"];
+export const STEP_NAMES = ["release-app", "board-app", "board-app-repo", "board-token", "coraxia-app", "coraxia-broker-token", "android-keystore", "cloudflare-tokens", "cloudflare-r2"];
 
 const USAGE = `Usage: secrets.mjs <step> <project dir> [--vault <name>] [--rotate] [--account-id <id>] [--zone-id <id>]
 Steps: ${STEP_NAMES.join(", ")}`;

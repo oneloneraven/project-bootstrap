@@ -291,3 +291,33 @@ If wrangler fails, run `pnpm exec wrangler login` and re-run: the step finds
 the App in Pass, doesn't create a second one, and sends the stored key again.
 GitHub has no API to make a new App key, so `--rotate` only explains the
 by-hand route.
+
+### Coraxia's broker token
+
+Coraxia's broker mints short-lived Cloudflare tokens from a parent account
+API token whose only permission is creating account API tokens.
+
+**Do:** first make a bootstrap token, as in `cloudflare-tofu-base:1`: Cloudflare
+dashboard → Manage Account → Account API Tokens → Create Token → Custom token,
+with only Account: Account API Tokens: Edit, expiring today. Then run
+`node <skill dir>/scripts/secrets.mjs coraxia-broker-token <Coraxia project dir>`.
+Paste the bootstrap token at the hidden prompt, give the account id when asked,
+and type the owner's email (the address used to sign in to Access) at the
+hidden prompt.
+
+The script creates the account token `Coraxia broker` with the one permission
+group `Account API Tokens Write`, scoped to the account and expiring in a year.
+It reads the token back to check its policies, stores it in Proton Pass in the
+project's folder (value hidden, with the token id, expiry and owner email), and
+sets the Worker secrets `CLOUDFLARE_BROKER_TOKEN` and `OWNER_EMAIL` with
+`pnpm exec wrangler secret put <name> --env production` in the project
+directory, each value on stdin. If the permission name matches no group or
+more than one, it stops and lists the candidates. It prints the token id: add
+it to Guardian's known tokens as "Coraxia broker".
+
+**Rerun:** without `--rotate`, the step finds the token in Pass and sends the
+stored values to the Worker again (run `pnpm exec wrangler login` first if
+wrangler failed). With `--rotate`, it creates a new token, stores it, sets it
+on the Worker, and only then deletes the old token by id, so there is never a
+gap. If setting the Worker fails, the new token is rolled back and the old one
+stays in use.
