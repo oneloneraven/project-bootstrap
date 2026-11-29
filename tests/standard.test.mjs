@@ -60,7 +60,7 @@ test("expected values come from core's templates", () => {
   assert.match(moduleDoc("core"), /actions\/permissions\/workflow --input \.bootstrap\/github\/actions-permissions\.json/);
 });
 
-const OUTSIDE_THE_STANDARD = new Set(["coraxia-app.mjs"]);
+const OUTSIDE_THE_STANDARD = new Set(["coraxia-app.mjs", "coraxia-broker-token.mjs"]);
 const standardSteps = dir => readdirSync(dir).filter(file => !OUTSIDE_THE_STANDARD.has(file));
 
 function documentedSecrets() {
