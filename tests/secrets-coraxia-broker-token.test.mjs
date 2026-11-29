@@ -6,24 +6,17 @@ import step from "../skills/bootstrap/scripts/secrets/steps/coraxia-broker-token
 import { folder, projectDir, stubDeps, vaultResponder } from "./helpers-secrets.mjs";
 
 const ACCOUNT = "a".repeat(32);
-const ACCOUNT_SCOPE = "com.cloudflare.api.account";
-const BOOTSTRAP = "boot-secret-token";
 const EMAIL = "owner@example.test";
 const NEW_VALUE = "cfut_new_broker_value";
-const GROUPS = [
-  { id: "pg-write", name: "Account API Tokens Write", scopes: [ACCOUNT_SCOPE] },
-  { id: "pg-read", name: "Account API Tokens Read", scopes: [ACCOUNT_SCOPE] },
-  { id: "pg-user", name: "API Tokens Write", scopes: ["com.cloudflare.api.user"] },
-];
-const ok = result => ({ ok: true, status: 200, json: async () => ({ success: true, errors: [], result }) });
 const OPTIONS = { accountId: ACCOUNT, pollIntervalMs: 1 };
+const ok = result => ({ ok: true, status: 200, json: async () => ({ success: true, errors: [], result }) });
+const refused = status => ({ ok: false, status, json: async () => ({ success: false, errors: [{ message: "nope" }] }) });
 const earlier = { items: [{ id: "i1", title: "Coraxia broker token", folder_id: "f1" }], folders: [folder("f1", "coraxia")] };
 
-function harness({ groups = GROUPS, items = [], folders = [], wranglerFails = false } = {}) {
-  const dir = projectDir({ owner: "one-org", slug: "coraxia", name: "Coraxia" });
-  const ctx = loadContext(dir);
+function harness({ items = [], folders = [], wranglerFails = false, status = "active", verifyStatus = 200, groups = ["Account API Tokens Write"], detailsFail = false, id = "newid", pasted = NEW_VALUE } = {}) {
+  const ctx = loadContext(projectDir({ owner: "one-org", slug: "coraxia", name: "Coraxia" }));
   const events = [];
-  const created = [];
+  const requests = [];
   const vaultFake = vaultResponder({ items, folders });
   const deps = stubDeps((cmd, args, options) => {
     if (cmd === "pnpm") {
@@ -40,22 +33,16 @@ function harness({ groups = GROUPS, items = [], folders = [], wranglerFails = fa
   });
   deps.prompt = async (question, { hidden } = {}) => {
     assert.ok(hidden, `${question} is hidden`);
-    return /bootstrap token/.test(question) ? BOOTSTRAP : EMAIL;
+    return /broker token/.test(question) ? pasted : EMAIL;
   };
   deps.fetch = async (url, init = {}) => {
     const method = init.method ?? "GET";
     const path = url.replace("https://api.cloudflare.com/client/v4", "");
-    if (path.endsWith("/tokens/verify")) return ok({ id: "self" });
-    if (path.endsWith("/permission_groups")) return ok(groups);
-    if (method === "POST") {
-      const body = JSON.parse(init.body);
-      created.push(body);
-      events.push("cf:create");
-      return ok({ id: "newid", value: NEW_VALUE });
-    }
-    if (method === "GET") {
-      const body = created.at(-1);
-      return ok({ policies: body.policies.map(policy => ({ ...policy, permission_groups: policy.permission_groups.map(g => ({ id: g.id })) })) });
+    requests.push({ method, path, auth: init.headers?.Authorization });
+    if (path.endsWith("/tokens/verify")) return verifyStatus === 200 ? ok({ id, status }) : refused(verifyStatus);
+    if (method === "GET" && path.endsWith(`/tokens/${id}`)) {
+      if (detailsFail) return refused(403);
+      return ok({ id, name: "Coraxia broker", expires_on: "2027-11-08T00:00:00Z", policies: [{ permission_groups: groups.map(name => ({ id: name, name })) }] });
     }
     if (method === "DELETE") {
       events.push(`cf:delete:${path.split("/").pop()}`);
@@ -64,44 +51,49 @@ function harness({ groups = GROUPS, items = [], folders = [], wranglerFails = fa
     throw new Error(`unexpected ${method} ${path}`);
   };
   const vault = new Vault(deps, { vault: "Dev", folder: "coraxia" });
-  return { ctx, deps, created, events, run: (extra = {}) => step.run(ctx, deps, { vault, rotate: false, ...OPTIONS, ...extra }) };
+  return { ctx, deps, events, requests, run: (extra = {}) => step.run(ctx, deps, { vault, rotate: false, ...OPTIONS, ...extra }) };
 }
 
 const wrangler = deps => deps.calls.filter(call => call.cmd === "pnpm");
+const stored = deps => deps.calls.some(call => call.args[0] === "item" && call.args[1] === "create");
 
-test("the token has exactly one permission group, the account-level Account API Tokens Write", async () => {
+test("the pasted token is verified, never created, and nothing makes a token", async () => {
   const h = harness();
   await h.run();
-  const [body] = h.created;
-  assert.equal(body.name, "Coraxia broker");
-  const groups = body.policies.flatMap(policy => policy.permission_groups);
-  assert.deepEqual(groups, [{ id: "pg-write" }]);
+  assert.ok(!h.requests.some(request => request.method === "POST"), "no token is created through the API");
+  assert.ok(!h.requests.some(request => request.path.endsWith("permission_groups")));
+  assert.ok(h.requests.every(request => request.auth === `Bearer ${NEW_VALUE}`));
+  assert.match(h.deps.logs.join("\n"), /Verified the broker token Coraxia broker \(id newid\), expiring 2027-11-08T00:00:00Z/);
 });
 
-test("the token is scoped to the account only", async () => {
-  const h = harness();
+test("a token that doesn't verify is refused and nothing is stored", async () => {
+  for (const options of [{ verifyStatus: 403 }, { status: "disabled" }, { status: "expired" }]) {
+    const h = harness(options);
+    await assert.rejects(h.run(), /didn't verify|not active/);
+    assert.ok(!stored(h.deps), "nothing in Pass");
+    assert.deepEqual(wrangler(h.deps), [], "nothing on the Worker");
+  }
+});
+
+test("a token holding anything but token management is refused", async () => {
+  for (const groups of [["Account API Tokens Write", "Workers Scripts Write"], ["Workers Scripts Write"], []]) {
+    const h = harness({ groups });
+    await assert.rejects(h.run(), /must hold only the Account API Tokens permission/);
+    assert.ok(!stored(h.deps));
+  }
+});
+
+test("when the token can't read itself back, it still stores it and says to check by eye", async () => {
+  const h = harness({ detailsFail: true });
   await h.run();
-  const [body] = h.created;
-  assert.equal(body.policies.length, 1);
-  assert.deepEqual(body.policies[0].resources, { [`${ACCOUNT_SCOPE}.${ACCOUNT}`]: "*" });
+  assert.match(h.deps.logs.join("\n"), /check in the dashboard that it holds only Account API Tokens: Edit/);
+  assert.ok(stored(h.deps));
 });
 
-test("the token expires about a year out", async () => {
-  const h = harness();
-  await h.run();
-  assert.equal(h.created[0].expires_on, "2027-11-08T12:00:00Z");
-});
-
-test("an ambiguous permission name fails and lists the candidates", async () => {
-  const h = harness({ groups: [...GROUPS, { id: "pg-dup", name: "Account API Tokens Write", scopes: [ACCOUNT_SCOPE] }] });
-  await assert.rejects(h.run(), error => {
-    assert.match(error.message, /matched 2 permission groups/);
-    assert.match(error.message, /Candidates: .*pg-write.*pg-dup/);
-    return true;
-  });
-  assert.deepEqual(h.created, []);
-  const none = harness({ groups: GROUPS.slice(1) });
-  await assert.rejects(none.run(), /matched 0 permission groups.*Candidates: Account API Tokens Read/s);
+test("a pasted token ID is refused before any request", async () => {
+  const h = harness({ pasted: "b".repeat(32) });
+  await assert.rejects(h.run(), /looks like a token ID/);
+  assert.deepEqual(h.requests, []);
 });
 
 test("the token and the owner email go to the Worker on stdin only, from the project directory, after Pass", async () => {
@@ -114,7 +106,7 @@ test("the token and the owner email go to the Worker on stdin only, from the pro
   assert.equal(email.input, EMAIL);
   assert.equal(token.cwd, h.ctx.dir);
   for (const call of h.deps.calls.filter(c => c.cmd !== "pass-cli")) {
-    assert.ok(!call.args.some(arg => arg.includes(NEW_VALUE) || arg.includes(EMAIL) || arg.includes(BOOTSTRAP)), "no argument carries a secret");
+    assert.ok(!call.args.some(arg => arg.includes(NEW_VALUE) || arg.includes(EMAIL)), "no argument carries a secret");
   }
   const create = h.deps.calls.find(call => call.args[0] === "item" && call.args[1] === "create");
   const item = JSON.parse(create.input);
@@ -126,46 +118,46 @@ test("nothing logs a secret, and the token id is printed for Guardian", async ()
   const h = harness();
   await h.run();
   const logs = h.deps.logs.join("\n");
-  for (const secret of [NEW_VALUE, EMAIL, BOOTSTRAP]) assert.ok(!logs.includes(secret), "a secret was logged");
+  for (const secret of [NEW_VALUE, EMAIL]) assert.ok(!logs.includes(secret), "a secret was logged");
   assert.match(logs, /token id is newid\. Add it to Guardian's known tokens as "Coraxia broker"/);
-  assert.match(logs, /bootstrap token is deleted/);
 });
 
-test("a rerun without --rotate re-sends the stored values and creates nothing", async () => {
+test("a rerun without --rotate re-sends the stored values and asks for nothing", async () => {
   const h = harness(earlier);
   await h.run();
-  assert.deepEqual(h.created, []);
+  assert.deepEqual(h.requests, []);
   const [token, email] = wrangler(h.deps);
   assert.equal(token.input, "cfut_old_value");
   assert.equal(email.input, EMAIL);
-  assert.ok(!h.deps.calls.some(call => call.args[0] === "item" && call.args[1] === "create"));
+  assert.ok(!stored(h.deps));
   assert.match(h.deps.logs.join("\n"), /--rotate to replace the token/);
 });
 
-test("--rotate creates the new token, sets it, then deletes the old one, in that order", async () => {
+test("--rotate verifies the new token, sets it, then deletes the old one with the new token, then bins the old Pass item", async () => {
   const h = harness(earlier);
   await h.run({ rotate: true });
-  assert.deepEqual(h.events.filter(event => !event.startsWith("cf:delete:self")), [
-    "cf:create",
-    "pass:create",
-    "wrangler:CLOUDFLARE_BROKER_TOKEN",
-    "wrangler:OWNER_EMAIL",
-    "pass:trash",
-    "cf:delete:oldid",
-  ]);
+  assert.deepEqual(h.events, ["pass:create", "wrangler:CLOUDFLARE_BROKER_TOKEN", "wrangler:OWNER_EMAIL", "cf:delete:oldid", "pass:trash"]);
   assert.equal(wrangler(h.deps)[0].input, NEW_VALUE);
+  const deletion = h.requests.find(request => request.method === "DELETE");
+  assert.equal(deletion.auth, `Bearer ${NEW_VALUE}`);
 });
 
-test("a failed wrangler during --rotate leaves the old token alone and rolls the new one back", async () => {
+test("--rotate refuses the token that is already in Pass", async () => {
+  const h = harness({ ...earlier, id: "oldid" });
+  await assert.rejects(h.run({ rotate: true }), /already in Pass/);
+  assert.ok(!stored(h.deps));
+});
+
+test("a failed wrangler during --rotate leaves the old token alone and bins the new Pass item", async () => {
   const h = harness({ ...earlier, wranglerFails: true });
   await assert.rejects(h.run({ rotate: true }), /pnpm exec wrangler login, then re-run this step.*old token is untouched/s);
   assert.ok(!h.events.includes("cf:delete:oldid"));
-  assert.ok(h.events.includes("cf:delete:newid"));
+  assert.deepEqual(h.events.filter(event => event.startsWith("pass:")), ["pass:create", "pass:trash"]);
 });
 
 test("a failed wrangler on the first run keeps the token in Pass for the re-run", async () => {
   const h = harness({ wranglerFails: true });
   await assert.rejects(h.run(), /pnpm exec wrangler login, then re-run this step/);
-  assert.ok(!h.events.some(event => event.startsWith("cf:delete:newid")));
   assert.ok(h.events.includes("pass:create"));
+  assert.ok(!h.events.includes("pass:trash"));
 });
