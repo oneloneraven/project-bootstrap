@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkReleasePaths } from "../skills/bootstrap/modules/core/templates/github/scripts/check-release-paths.mjs";
-import { CORAXIA_ACTION_SHA } from "../skills/bootstrap/scripts/coraxia.mjs";
+import { CORAXIA_ACTION_SHA, CORAXIA_ACTION_VERSION } from "../skills/bootstrap/scripts/coraxia.mjs";
 import { files, renderReal } from "./helpers.mjs";
 
 const cf = { zone_name: "example.test" };
@@ -155,7 +155,7 @@ test("both board sync variants keep read-only contents and ignore Dependabot", (
 
 const SELF_REPOSITORY = /^\$\/[^@\s]+$/;
 const PINNED = /^[\w.-]+\/[\w.-]+(\/[\w./-]+)?@[0-9a-f]{40} # v\d/;
-const CORAXIA_ACTION = new RegExp(`^oneloneraven/coraxia/\\.github/actions/cloudflare-credential@${CORAXIA_ACTION_SHA} # main$`);
+const CORAXIA_ACTION = new RegExp(`^oneloneraven/coraxia/\\.github/actions/cloudflare-credential@${CORAXIA_ACTION_SHA} # ${CORAXIA_ACTION_VERSION}$`);
 
 test("every uses: is a self-repository path or pinned to a full commit SHA with a version comment", () => {
   for (const [name, dir] of Object.entries(renders)) {

@@ -23,7 +23,7 @@ jobs:
       id-token: write
     steps:
       - name: Get a Cloudflare credential
-        uses: oneloneraven/coraxia/.github/actions/cloudflare-credential@{{coraxia_action_sha}} # main
+        uses: oneloneraven/coraxia/.github/actions/cloudflare-credential@{{coraxia_action_sha}} # {{coraxia_action_version}}
       - name: Check the tag is a release
         env:
           TAG: ${{ inputs.tag }}

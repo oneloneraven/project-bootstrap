@@ -104,7 +104,7 @@ test("the rotation workflow runs only by hand, on main, in the infra environment
   assert.match(workflow, /if: github\.ref == 'refs\/heads\/main'/);
   assert.match(workflow, /environment: infra/);
   assert.doesNotMatch(workflow, /secrets\.CLOUDFLARE_/);
-  assert.match(workflow, /permissions:\n      contents: read\n      id-token: write\n    steps:\n      - name: Get a Cloudflare credential\n        uses: oneloneraven\/coraxia\/\.github\/actions\/cloudflare-credential@[0-9a-f]{40} # main\n/);
+  assert.match(workflow, /permissions:\n      contents: read\n      id-token: write\n    steps:\n      - name: Get a Cloudflare credential\n        uses: oneloneraven\/coraxia\/\.github\/actions\/cloudflare-credential@[0-9a-f]{40} # v\d+\.\d+\.\d+\n/);
   assert.match(workflow, /rotate_secret/);
 });
 

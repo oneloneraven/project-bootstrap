@@ -22,7 +22,7 @@ jobs:
       id-token: write
     steps:
       - name: Get a Cloudflare credential
-        uses: oneloneraven/coraxia/.github/actions/cloudflare-credential@{{coraxia_action_sha}} # main
+        uses: oneloneraven/coraxia/.github/actions/cloudflare-credential@{{coraxia_action_sha}} # {{coraxia_action_version}}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

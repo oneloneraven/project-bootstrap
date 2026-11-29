@@ -1,1 +1,2 @@
-export const CORAXIA_ACTION_SHA = "fcf81f8b3528ee39e0c3a20a9c42d393f792b0f1";
+export const CORAXIA_ACTION_SHA = "411ef0211cd67f9ac771de94913492ff302171d3";
+export const CORAXIA_ACTION_VERSION = "v0.14.0";

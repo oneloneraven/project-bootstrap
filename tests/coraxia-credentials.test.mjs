@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CORAXIA_ACTION_SHA } from "../skills/bootstrap/scripts/coraxia.mjs";
+import { CORAXIA_ACTION_SHA, CORAXIA_ACTION_VERSION } from "../skills/bootstrap/scripts/coraxia.mjs";
 import { files, renderReal } from "./helpers.mjs";
 
 const cf = { zone_name: "example.test" };
@@ -19,7 +19,7 @@ const renders = {
 };
 
 const COVERED = ["deploy.yml", "promote.yml", "preview.yml", "infra.yml", "sync-worker-secrets.yml", "bootstrap-state.yml", "rotate-turnstile-secret.yml"];
-const ACTION = `oneloneraven/coraxia/.github/actions/cloudflare-credential@${CORAXIA_ACTION_SHA} # main`;
+const ACTION = `oneloneraven/coraxia/.github/actions/cloudflare-credential@${CORAXIA_ACTION_SHA} # ${CORAXIA_ACTION_VERSION}`;
 const TOKEN_SECRETS = /secrets\.CLOUDFLARE_(DEPLOY|INFRA_APPLY|PREVIEW|INFRA_PLAN)_TOKEN/;
 
 function parse(dir, file) {
@@ -58,7 +58,7 @@ test("every covered workflow's every job gets id-token write and the credential 
         const where = `${name} ${file} ${jobName}`;
         assert.equal(job.permissions?.["id-token"], "write", where);
         assert.equal(job.permissions?.contents, "read", where);
-        assert.equal(job.steps[0].uses, ACTION.replace(" # main", ""), where);
+        assert.equal(job.steps[0].uses, ACTION.replace(` # ${CORAXIA_ACTION_VERSION}`, ""), where);
         assert.equal(job.steps.filter(step => String(step.uses ?? "").includes("cloudflare-credential")).length, 1, where);
         assert.notEqual(workflow.permissions?.["id-token"], "write", `${where}: only the job asks for it`);
       }
