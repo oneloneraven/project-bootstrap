@@ -70,11 +70,6 @@ function documentedSecrets() {
     for (const line of moduleDoc(name).split("\n")) {
       for (const [, secret] of line.matchAll(/secret set ([A-Z][A-Z0-9_]+)/g)) note(secret, { module: name, env: line.match(/--env ([a-z]+)/)?.[1] ?? null });
     }
-    const bootstrapTemplates = join(realModulesDir, name, "templates", "bootstrap");
-    for (const file of existsSync(bootstrapTemplates) ? readdirSync(bootstrapTemplates).filter(f => f.startsWith("cloudflare-tokens")) : []) {
-      const text = readFileSync(join(realModulesDir, name, "templates", "bootstrap", file), "utf8").replace(/\{\{fragment_[a-z0-9_]+\}\}/g, "");
-      for (const entry of JSON.parse(text)) for (const env of entry.env ?? [null]) note(entry.secret, { module: name, env });
-    }
   }
   const steps = join(scriptsDir, "secrets", "steps");
   for (const file of standardSteps(steps)) {
@@ -141,4 +136,20 @@ test("every when names a boolean question, owner_org or private", () => {
 
 test("standard.mjs --check passes on the committed file", () => {
   assert.equal(spawnSync("node", [script, "--check"]).status, 0);
+});
+
+const TOKEN_SECRETS = ["CLOUDFLARE_DEPLOY_TOKEN", "CLOUDFLARE_INFRA_APPLY_TOKEN", "CLOUDFLARE_PREVIEW_TOKEN", "CLOUDFLARE_INFRA_PLAN_TOKEN"];
+
+test("the standard fails a repository that holds any of the four Cloudflare token secrets, on the repository or an environment", () => {
+  const check = standard.checks.find(item => item.id === "no-cloudflare-token-secrets");
+  assert.equal(check.kind, "secrets-absent");
+  assert.deepEqual(check.names, TOKEN_SECRETS);
+  assert.deepEqual(check.modules, ["cloudflare-opentofu", "cloudflare-identity", "cloudflare-tofu-base"]);
+  const rules = JSON.parse(readFileSync(join(scriptsDir, "..", "..", "..", "conformance", "rules.json"), "utf8"));
+  assert.deepEqual(rules.checks.find(item => item.id === "no-cloudflare-token-secrets").names, TOKEN_SECRETS);
+});
+
+test("no module declares one of the four token secrets, so a known-secrets check flags them too", () => {
+  const declaredNames = new Set(Object.values(standard.expected.secrets).flat().map(secret => secret.name));
+  for (const name of TOKEN_SECRETS) assert.ok(!declaredNames.has(name), name);
 });

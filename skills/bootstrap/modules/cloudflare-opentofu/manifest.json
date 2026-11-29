@@ -492,22 +492,6 @@
   ],
   "secrets": [
     {
-      "name": "CLOUDFLARE_PREVIEW_TOKEN"
-    },
-    {
-      "name": "CLOUDFLARE_DEPLOY_TOKEN",
-      "scope": "environment",
-      "environment": "production",
-      "step": "github:cloudflare-opentofu:1"
-    },
-    {
-      "name": "CLOUDFLARE_DEPLOY_TOKEN",
-      "scope": "environment",
-      "environment": "beta",
-      "when": "beta",
-      "step": "github:cloudflare-opentofu:1"
-    },
-    {
       "name": "OWNER_EMAIL",
       "scope": "environment",
       "environment": "production",

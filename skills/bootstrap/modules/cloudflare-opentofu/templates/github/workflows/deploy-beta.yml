@@ -17,7 +17,12 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-26.04
     environment: beta
+    permissions:
+      contents: read
+      id-token: write
     steps:
+      - name: Get a Cloudflare credential
+        uses: oneloneraven/coraxia/.github/actions/cloudflare-credential@{{coraxia_action_sha}} # {{coraxia_action_version}}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -25,7 +30,6 @@ jobs:
       - run: pnpm build
 {{fragment_d1_deploy_beta}}      - name: Deploy to beta
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           VERSION: ${{ github.ref_name }}
         run: pnpm exec wrangler deploy --env beta --var "RELEASE_VERSION:$VERSION" --tag "$VERSION"

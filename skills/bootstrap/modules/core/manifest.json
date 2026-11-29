@@ -230,6 +230,10 @@
       "to": ".bootstrap/github/ruleset.json"
     },
     {
+      "from": "templates/bootstrap/ruleset-tags.json",
+      "to": ".bootstrap/github/ruleset-tags.json"
+    },
+    {
       "from": "templates/bootstrap/repo-settings.json",
       "to": ".bootstrap/github/repo-settings.json",
       "when": "!private"

@@ -7,11 +7,11 @@ import { renderReal } from "./helpers.mjs";
 const renders = { beta: renderReal(["cloudflare-opentofu"], { zone_name: "example.test", beta: true }), nobeta: renderReal(["cloudflare-opentofu"], { zone_name: "example.test", beta: false }), identity: renderReal(["cloudflare-identity"]) };
 const stacks = { "cloudflare-opentofu": "github/workflows/infra.yml", "cloudflare-identity": "github/workflows/infra.yml" };
 
-test("the base's manual steps run in the order the work needs: tokens, then the state bucket, then R2 credentials", () => {
+test("the base's manual steps run in the order the work needs: policies, then the state bucket, then R2 credentials", () => {
   const doc = readFileSync(new URL("../skills/bootstrap/modules/cloudflare-tofu-base/MODULE.md", import.meta.url), "utf8");
   const headings = [...doc.matchAll(/^### (cloudflare-tofu-base:\d+) (.+)$/gm)].map(m => `${m[1]} ${m[2]}`);
   assert.deepEqual(headings, [
-    "cloudflare-tofu-base:1 Create the Cloudflare API tokens",
+    "cloudflare-tofu-base:1 Add this project to Coraxia's policies",
     "cloudflare-tofu-base:2 Create the state bucket",
     "cloudflare-tofu-base:3 Create the R2 state credentials",
   ]);

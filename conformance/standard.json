@@ -125,6 +125,23 @@
       "title": "No long-lived Cloudflare secret"
     },
     {
+      "group": "conformance",
+      "id": "no-cloudflare-token-secrets",
+      "kind": "secrets-absent",
+      "modules": [
+        "cloudflare-opentofu",
+        "cloudflare-identity",
+        "cloudflare-tofu-base"
+      ],
+      "names": [
+        "CLOUDFLARE_DEPLOY_TOKEN",
+        "CLOUDFLARE_INFRA_APPLY_TOKEN",
+        "CLOUDFLARE_PREVIEW_TOKEN",
+        "CLOUDFLARE_INFRA_PLAN_TOKEN"
+      ],
+      "title": "No Cloudflare token secrets: credentials come from Coraxia"
+    },
+    {
       "group": "security",
       "id": "ruleset-enforced",
       "kind": "ruleset-enforced",
@@ -138,6 +155,21 @@
       "ruleset": "default-branch-protection",
       "scope": "repository",
       "title": "Default branch ruleset enforced"
+    },
+    {
+      "group": "security",
+      "id": "tag-ruleset-enforced",
+      "kind": "tag-ruleset-enforced",
+      "modules": [],
+      "notExpected": {
+        "plans": [
+          "free"
+        ],
+        "visibility": "private"
+      },
+      "ruleset": "release-tag-protection",
+      "scope": "repository",
+      "title": "Release tag ruleset enforced"
     },
     {
       "group": "security",
@@ -411,22 +443,6 @@
       ],
       "cloudflare-opentofu": [
         {
-          "name": "CLOUDFLARE_PREVIEW_TOKEN"
-        },
-        {
-          "environment": "production",
-          "name": "CLOUDFLARE_DEPLOY_TOKEN",
-          "scope": "environment",
-          "step": "github:cloudflare-opentofu:1"
-        },
-        {
-          "environment": "beta",
-          "name": "CLOUDFLARE_DEPLOY_TOKEN",
-          "scope": "environment",
-          "step": "github:cloudflare-opentofu:1",
-          "when": "beta"
-        },
-        {
           "environment": "production",
           "name": "OWNER_EMAIL",
           "scope": "environment",
@@ -442,15 +458,6 @@
         }
       ],
       "cloudflare-tofu-base": [
-        {
-          "name": "CLOUDFLARE_INFRA_PLAN_TOKEN"
-        },
-        {
-          "environment": "infra",
-          "name": "CLOUDFLARE_INFRA_APPLY_TOKEN",
-          "scope": "environment",
-          "step": "github:cloudflare-tofu-base:1"
-        },
         {
           "name": "TF_STATE_READ_ACCESS_KEY_ID"
         },
@@ -525,6 +532,41 @@
         "squash_merge_commit_message": "COMMIT_MESSAGES",
         "squash_merge_commit_title": "COMMIT_OR_PR_TITLE"
       }
+    },
+    "tagRuleset": {
+      "bypass_actors": [
+        {
+          "actor_type": "Integration",
+          "bypass_mode": "always"
+        },
+        {
+          "actor_id": 5,
+          "actor_type": "RepositoryRole",
+          "bypass_mode": "always"
+        }
+      ],
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/tags/v*"
+          ]
+        }
+      },
+      "enforcement": "active",
+      "name": "release-tag-protection",
+      "rules": [
+        {
+          "type": "creation"
+        },
+        {
+          "type": "update"
+        },
+        {
+          "type": "deletion"
+        }
+      ],
+      "target": "tag"
     }
   },
   "organisation": {

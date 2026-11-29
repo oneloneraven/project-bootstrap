@@ -133,14 +133,14 @@ test("the config directory follows XDG_CONFIG_HOME", () => {
 test("secrets.mjs passes the flags and the config directory to the step, and refuses a malformed flag", async () => {
   const dir = projectDir();
   const received = [];
-  const steps = { "cloudflare-tokens": { secrets: () => [], run: async (ctx, deps, options) => received.push(options) } };
+  const steps = { "cloudflare-r2": { secrets: () => [], run: async (ctx, deps, options) => received.push(options) } };
   const deps = stubDeps();
   const config = configDir();
-  assert.equal(await runCli(["cloudflare-tokens", dir, "--account-id", ACCOUNT, "--zone-id", ZONE], deps, { steps, configDir: config }), 0, deps.logs.join("\n"));
+  assert.equal(await runCli(["cloudflare-r2", dir, "--account-id", ACCOUNT, "--zone-id", ZONE], deps, { steps, configDir: config }), 0, deps.logs.join("\n"));
   assert.equal(received[0].accountId, ACCOUNT);
   assert.equal(received[0].zoneId, ZONE);
   assert.equal(received[0].configDir, config);
-  assert.equal(await runCli(["cloudflare-tokens", dir, "--account-id", "bad"], deps, { steps, configDir: config }), 2);
+  assert.equal(await runCli(["cloudflare-r2", dir, "--account-id", "bad"], deps, { steps, configDir: config }), 2);
   assert.match(deps.logs.join("\n"), /--account-id must be 32 hexadecimal characters/);
   assert.equal(received.length, 1);
 });

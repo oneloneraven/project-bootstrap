@@ -1,8 +1,6 @@
 [
   {
     "token": "Preview",
-    "secret": "CLOUDFLARE_PREVIEW_TOKEN",
-    "env": null,
     "workers": [
       "preview"
     ],
@@ -13,10 +11,6 @@
   },
   {
     "token": "Deploy",
-    "secret": "CLOUDFLARE_DEPLOY_TOKEN",
-    "env": [
-      "production"
-    ],
     "workers": [
       "production"
     ],
@@ -30,8 +24,6 @@
   },
   {
     "token": "Infra plan",
-    "secret": "CLOUDFLARE_INFRA_PLAN_TOKEN",
-    "env": null,
     "zone": true,
     "permissions": [
       "Workers R2 Storage Read",{{fragment_zone_owned_token_transform_read}}
@@ -40,10 +32,6 @@
   },
   {
     "token": "Infra apply",
-    "secret": "CLOUDFLARE_INFRA_APPLY_TOKEN",
-    "env": [
-      "infra"
-    ],
     "zone": true,
     "permissions": [
       "Workers R2 Storage Write",{{fragment_zone_owned_token_transform_write}}

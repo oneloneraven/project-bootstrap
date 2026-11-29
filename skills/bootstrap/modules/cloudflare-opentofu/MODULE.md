@@ -75,12 +75,10 @@ and preview hostnames are built from it.
   come from that stack and apply to these hostnames too.
 - Without a beta, the first merged release deploys straight to the apex (or,
   with `zone_shared`, to `<app_subdomain>.<zone>`).
-- **The bootstrap creates empty Workers before the first deploy.** The preview
-  and deploy tokens may edit only this project's own Workers, and a token can
-  only be scoped to a Worker that exists, so token creation first uploads a
-  stub (it answers 404, with no routes or bindings) for the `preview`,
-  `production` and, with a beta, `beta` environments. Say so, and that the
-  first deploy replaces each stub.
+- **Coraxia's credentials may edit only this project's own Workers,** and a
+  credential can only be scoped to a Worker that exists, so the policy entries
+  carry placeholder Worker tags until the first deploy has created each Worker.
+  Say so, and that `coraxia-policy.mjs --resolve` fills them in afterwards.
 - **With `admin`, `<admin_subdomain>.<zone>` is a new hostname.** OpenTofu
   adds a proxied placeholder A record for it and production gets a Worker
   route for it. If it already has a record, stop and agree what happens to it
@@ -89,8 +87,8 @@ and preview hostnames are built from it.
   everyone on it.
 
 - **With `d1`, the app's data is in one account-wide-permissioned database.**
-  The Preview, Deploy and Infra apply tokens gain D1 Write and the Infra plan
-  token D1 Read, and Cloudflare can't scope either to one database. Say so.
+  The Preview, Deploy and Infra apply credentials gain D1 Write and the Infra
+  plan credential D1 Read, and Cloudflare can't scope either to one database. Say so.
   Production and beta share the database, so a migration in a beta deploy
   changes production's data too, and the live code must tolerate it (expand and
   contract).
@@ -183,6 +181,11 @@ After `cloudflare-tofu-base`'s configuration. Steps `github:cloudflare-opentofu:
    with none of them and for `beta`. If one fails, follow the fallback in
    `github:cloudflare-tofu-base:1`, recording it as skipped under
    `github:cloudflare-opentofu:1`.
+
+   Then add Engage's App as a custom deployment protection rule on
+   `production`, exactly as `github:cloudflare-tofu-base:1` does for `infra`
+   (the App's slug is asked once, with no default). `beta` has no rule: its
+   credentials need no approval.
 2. With `d1`, add a row to `.bootstrap/vault/threat-model.md`'s STRIDE table, after the
    existing rows: threat "Cloudflare D1 permissions
    can't be scoped to one database, so a leaked Preview, Deploy or Infra apply

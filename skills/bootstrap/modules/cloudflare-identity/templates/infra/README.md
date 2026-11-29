@@ -57,33 +57,38 @@ dashboard, so a change there is refused; make it in code.
 
 1. The Cloudflare account has a Zero Trust organisation and its Cloudflare
    login method.
-2. Create the CI tokens below, the R2 state credentials, and the GitHub
-   secrets and variables: `node <plugin>/skills/bootstrap/scripts/secrets.mjs cloudflare-tokens <project dir>`
-   does the CI tokens, or follow this page by hand.
+2. Create the R2 state credentials and the GitHub secrets and variables. Add
+   this project's entries to Coraxia's policies (the credentials below), by
+   running `node <plugin>/skills/bootstrap/scripts/coraxia-policy.mjs <project dir>`.
 3. Run "Bootstrap OpenTofu state bucket".
 4. Run "Infra" (dispatch it, or merge a change under `infra/`).
 
-### Cloudflare API tokens
+### Cloudflare credentials
 
-Create each as an account-owned token with a one-year expiry, scoped to this
-account. Neither token has a zone permission.
+No Cloudflare token is stored on GitHub. Every job that talks to Cloudflare asks
+Coraxia for a short-lived credential, and Coraxia mints it from this
+repository's policy. The infra apply also waits for the owner's approval in
+Engage and Coraxia; the PR plan doesn't.
 
-| Token | GitHub secret | Permissions |
+`node <plugin>/skills/bootstrap/scripts/coraxia-policy.mjs <project dir>`
+prints this repository's policy entries for the maintainer to add to the
+policies file in the vault. Add `--resolve` to fill in the permission-group
+ids. Neither credential has a zone permission.
+
+| Credential | Coraxia environment | Permissions |
 |---|---|---|
-| Infra plan | `CLOUDFLARE_INFRA_PLAN_TOKEN` (repository) | Account: Workers R2 Storage Read, Access: Organizations, Identity Providers, and Groups Read, Access: Apps Read, Access: Policies Read, Access: Service Tokens Read, Turnstile Sites Read |
-| Infra apply | `CLOUDFLARE_INFRA_APPLY_TOKEN` (environment `infra`) | Account: Workers R2 Storage Edit, Access: Organizations, Identity Providers, and Groups Edit, Access: Apps Edit, Access: Policies Edit, Access: Service Tokens Edit, Turnstile Sites Edit |
+| Infra plan | `plan` | Account: Workers R2 Storage Read, Access: Organizations, Identity Providers, and Groups Read, Access: Apps Read, Access: Policies Read, Access: Service Tokens Read, Turnstile Sites Read |
+| Infra apply | `infra` | Account: Workers R2 Storage Edit, Access: Organizations, Identity Providers, and Groups Edit, Access: Apps Edit, Access: Policies Edit, Access: Service Tokens Edit, Turnstile Sites Edit |
 
 The organisations permission is the one name not yet proven on a real
 account: if creating the tokens fails because it doesn't resolve, the error
 names it, and the dashboard's label for it is the one to use.
 
-If a plan or apply fails with an authorisation error, the error names the
-missing permission: add exactly that one.
+If a job fails with an authorisation error, the error names the missing
+permission: add exactly that one to the policy entry.
 
-Never add a per-Worker granular policy to an existing token by editing it in
-place: such writes have failed or silently left a token with no policies.
-Create a new token instead. Check a token's real contents with
-`GET /accounts/<account id>/tokens/<token id>`, not the dashboard labels.
+An existing repository moves to Coraxia's credentials by the repository-move
+runbook in the vault, not by re-rendering.
 
 {{fragment_r2_state_credentials}}
 

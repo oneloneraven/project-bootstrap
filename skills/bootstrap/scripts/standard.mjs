@@ -40,10 +40,18 @@ const CONFORMANCE_CHECKS = [
     modules: ["cloudflare-opentofu", "cloudflare-identity", "cloudflare-tofu-base"],
     names: ["CLOUDFLARE_API_TOKEN"],
   },
+  {
+    id: "no-cloudflare-token-secrets",
+    title: "No Cloudflare token secrets: credentials come from Coraxia",
+    kind: "secrets-absent",
+    modules: ["cloudflare-opentofu", "cloudflare-identity", "cloudflare-tofu-base"],
+    names: ["CLOUDFLARE_DEPLOY_TOKEN", "CLOUDFLARE_INFRA_APPLY_TOKEN", "CLOUDFLARE_PREVIEW_TOKEN", "CLOUDFLARE_INFRA_PLAN_TOKEN"],
+  },
 ].map(check => ({ group: "conformance", ...check }));
 
 const SECURITY_CHECKS = [
   { id: "ruleset-enforced", title: "Default branch ruleset enforced", kind: "ruleset-enforced", ruleset: "default-branch-protection", notExpected: { visibility: "private", plans: ["free"] } },
+  { id: "tag-ruleset-enforced", title: "Release tag ruleset enforced", kind: "tag-ruleset-enforced", ruleset: "release-tag-protection", notExpected: { visibility: "private", plans: ["free"] } },
   { id: "visibility", title: "Visibility", kind: "visibility" },
   { id: "collaborators", title: "Owners only", kind: "collaborators-owners-only" },
   { id: "deploy-keys", title: "Deploy keys", kind: "deploy-keys-none" },
@@ -88,6 +96,8 @@ export function generateStandard(modulesDir = MODULES_DIR) {
   const manifests = names.map(name => ({ name, ...readJson(join(modulesDir, name, "manifest.json")) }));
   const templates = join(modulesDir, "core", "templates", "bootstrap");
   const ruleset = JSON.parse(readFileSync(join(templates, "ruleset.json"), "utf8").replace("{{required_checks_json}}", "[]"));
+  const tagRuleset = JSON.parse(readFileSync(join(templates, "ruleset-tags.json"), "utf8").replace("@@RELEASE_APP_ID@@", "0"));
+  for (const actor of tagRuleset.bypass_actors) if (actor.actor_type === "Integration") delete actor.actor_id;
   const settings = { public: readJson(join(templates, "repo-settings.json")), private: readJson(join(templates, "repo-settings-private.json")) };
   const core = manifests.find(m => m.name === "core");
   return {
@@ -96,6 +106,7 @@ export function generateStandard(modulesDir = MODULES_DIR) {
     requiredChecks: generateRequiredChecks(modulesDir),
     expected: {
       ruleset,
+      tagRuleset,
       settings,
       securityFeatures: { public: [...enabledFeatures(settings.public), "private_vulnerability_reporting"], private: enabledFeatures(settings.private) },
       actionsPermissions: readJson(join(templates, "actions-permissions.json")),
