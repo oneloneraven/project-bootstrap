@@ -49,7 +49,8 @@ test("a project without a beta gets production, infra, preview and plan entries 
   assert.deepEqual(Object.keys(entries).sort(), ["infra", "plan", "preview", "production"]);
   assert.deepEqual(paths(entries.production), ["deploy.yml@refs/tags/v*"]);
   assert.deepEqual(paths(entries.infra), ["infra.yml@refs/heads/main", "bootstrap-state.yml@refs/heads/main"]);
-  assert.deepEqual(paths(entries.preview), ["preview.yml@refs/pull/*/merge"]);
+  assert.deepEqual(paths(entries.preview), ["preview.yml@refs/pull/*/merge", "preview.yml@refs/heads/main"]);
+  assert.deepEqual(entries.preview.workflows.map(workflow => workflow.events), [undefined, ["pull_request"]]);
   assert.deepEqual(paths(entries.plan), ["infra.yml@refs/pull/*/merge"]);
 });
 

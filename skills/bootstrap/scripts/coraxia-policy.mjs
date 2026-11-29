@@ -26,7 +26,7 @@ const readTokens = ctx => readRenderedJson(ctx, ".bootstrap/cloudflare/tokens.js
 export function environmentsFor(ctx, tokenName) {
   const beta = Boolean(ctx.answers.beta);
   const has = file => existsSync(join(ctx.dir, ".github", "workflows", file));
-  const entry = (...rules) => rules.filter(([file]) => has(file)).map(([file, ref]) => ({ path: `.github/workflows/${file}`, ref }));
+  const entry = (...rules) => rules.filter(([file]) => has(file)).map(([file, ref, events]) => ({ path: `.github/workflows/${file}`, ref, ...(events && { events }) }));
   if (tokenName === "Deploy") {
     const production = beta
       ? entry(["promote.yml", MAIN], ["sync-worker-secrets.yml", MAIN])
@@ -39,7 +39,7 @@ export function environmentsFor(ctx, tokenName) {
   if (tokenName === "Infra apply") {
     return [{ environment: "infra", workflows: entry(["infra.yml", MAIN], ["bootstrap-state.yml", MAIN], ["rotate-turnstile-secret.yml", MAIN]) }];
   }
-  if (tokenName === "Preview") return [{ environment: "preview", workflows: entry(["preview.yml", PULL_REQUEST]) }];
+  if (tokenName === "Preview") return [{ environment: "preview", workflows: entry(["preview.yml", PULL_REQUEST], ["preview.yml", MAIN, ["pull_request"]]) }];
   if (tokenName === "Infra plan") return [{ environment: "plan", workflows: entry(["infra.yml", PULL_REQUEST]) }];
   return [];
 }
