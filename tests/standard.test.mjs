@@ -60,6 +60,9 @@ test("expected values come from core's templates", () => {
   assert.match(moduleDoc("core"), /actions\/permissions\/workflow --input \.bootstrap\/github\/actions-permissions\.json/);
 });
 
+const OUTSIDE_THE_STANDARD = new Set(["coraxia-app.mjs"]);
+const standardSteps = dir => readdirSync(dir).filter(file => !OUTSIDE_THE_STANDARD.has(file));
+
 function documentedSecrets() {
   const found = new Map();
   const note = (name, where) => found.set(name, [...(found.get(name) ?? []), where]);
@@ -74,7 +77,7 @@ function documentedSecrets() {
     }
   }
   const steps = join(scriptsDir, "secrets", "steps");
-  for (const file of readdirSync(steps)) {
+  for (const file of standardSteps(steps)) {
     const text = readFileSync(join(steps, file), "utf8");
     for (const line of text.split("\n").filter(l => !l.includes("variables:"))) {
       for (const [, secret] of line.matchAll(/(?:SECRET = |\{ name: |id: |secret: )"([A-Z][A-Z0-9_]+)"/g)) note(secret, { step: file });
@@ -117,7 +120,7 @@ test("each declared environment is one its module's GitHub configuration creates
 
 test("each App slug matches the name its secrets step creates", () => {
   const steps = join(scriptsDir, "secrets", "steps");
-  const created = readdirSync(steps).flatMap(file =>
+  const created = standardSteps(steps).flatMap(file =>
     [...readFileSync(join(steps, file), "utf8").matchAll(/name: `\$\{ctx\.(slug|owner)\}-([a-z-]+)`/g)].map(([, by, suffix]) => `{${by === "slug" ? "repo" : "owner"}}-${suffix}`),
   );
   const slugs = [...Object.values(manifests).flatMap(m => m.apps ?? []), ...manifests.core.organisation.apps].map(app => app.slug);
