@@ -109,7 +109,7 @@ test("it prints the App id for the agent, asks for All repositories and checks i
   const { deps, opened, done } = harness();
   await runStep(ctx(), deps);
   await done();
-  assert.ok(opened.includes("https://github.com/apps/one-org-coraxia/installations/new"));
+  assert.deepEqual(opened.filter(url => !url.startsWith("http://127.0.0.1")), ["https://github.com/apps/one-org-coraxia/installations/new"]);
   assert.match(deps.logs.join("\n"), /App id is 8\. Give it to the agent to set as GITHUB_APP_ID/);
 });
 
