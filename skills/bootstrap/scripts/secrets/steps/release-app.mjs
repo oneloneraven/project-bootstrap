@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { appSettingsUrl, buildManifest, convertManifest, fetchApp, newAppUrl, ownerType, verifyInstallation, waitForCallback } from "../github-app.mjs";
-import { setSecret, setVariable } from "../github.mjs";
+import { appSettingsUrl, buildManifest, convertManifest, fetchApp, newAppUrl, ownerType, publicApp, verifyInstallation, waitForCallback } from "../github-app.mjs";
+import { getVariable, setSecret, setVariable } from "../github.mjs";
 import { storeAppThenSet } from "../order.mjs";
 
 export { appJwt, buildManifest, newAppUrl, ownerType, waitForCallback } from "../github-app.mjs";
@@ -26,6 +26,17 @@ async function resume(ctx, deps, vault, itemId, options) {
   deps.openUrl(`${htmlUrl}/installations/new`);
   await verifyInstallation(deps, ctx, { clientId, pem }, options);
   deps.log(`The release App is installed on ${ctx.repo} only.`);
+}
+
+// The secret and variable outlive a deleted App, so check the App they name is still the one on GitHub.
+async function stale(ctx, deps) {
+  const clientId = await getVariable(deps, ctx.repo, VARIABLE);
+  if (!clientId) return null;
+  const slug = `${ctx.slug}-release`;
+  const app = await publicApp(deps, slug).catch(() => ({ status: 0 }));
+  if (app.status === 404) return `The release App ${slug} no longer exists on GitHub: creating a new one.`;
+  if (app.clientId && app.clientId !== clientId) return `${VARIABLE} doesn't match the release App ${slug} on GitHub: creating a new one.`;
+  return null;
 }
 
 async function run(ctx, deps, { vault, rotate, pollIntervalMs, pollLimitMs }) {
@@ -65,4 +76,4 @@ async function run(ctx, deps, { vault, rotate, pollIntervalMs, pollLimitMs }) {
   deps.log(`The release App is installed on ${ctx.repo} only.`);
 }
 
-export default { name: "release-app", secrets: () => [{ name: SECRET }], run };
+export default { name: "release-app", secrets: () => [{ name: SECRET }], stale, run };

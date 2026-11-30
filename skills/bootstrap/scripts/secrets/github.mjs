@@ -23,6 +23,11 @@ export async function setVariable(deps, repo, name, value) {
   await gh(deps, ["variable", "set", name, "--repo", repo], value);
 }
 
+export async function getVariable(deps, repo, name) {
+  const result = await deps.exec("gh", ["variable", "get", name, "--repo", repo]);
+  return result.status === 0 ? result.stdout.trim() : "";
+}
+
 export async function orgVariableExists(deps, org, name) {
   const out = await gh(deps, ["variable", "list", "--org", org, "--json", "name"]);
   return JSON.parse(out || "[]").some(entry => entry.name === name);

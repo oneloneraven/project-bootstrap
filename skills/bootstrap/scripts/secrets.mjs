@@ -74,8 +74,12 @@ export async function runCli(argv, deps, { steps, configDir = defaultConfigDir()
     await preflight(deps, step);
     const existing = step.secrets(ctx);
     if (!parsed.values.rotate && existing.length && (await secretsExist(deps, ctx, existing))) {
-      deps.log(`The ${name} secrets already exist. Nothing to do: re-run with --rotate to replace them.`);
-      return 0;
+      const stale = await step.stale?.(ctx, deps);
+      if (!stale) {
+        deps.log(`The ${name} secrets already exist. Nothing to do: re-run with --rotate to replace them.`);
+        return 0;
+      }
+      deps.log(stale);
     }
     const vault = new Vault(deps, { vault: parsed.values.vault, folder: step.folder?.(ctx) ?? ctx.slug });
     await step.run(ctx, deps, { vault, rotate: parsed.values.rotate, accountId: flags.accountId, zoneId: flags.zoneId, configDir });

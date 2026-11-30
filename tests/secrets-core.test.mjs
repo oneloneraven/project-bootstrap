@@ -188,6 +188,27 @@ test("an existing secret short-circuits without --rotate", async () => {
   assert.ok(deps.calls.every(c => !c.args.includes("set")));
 });
 
+test("a step whose existing secrets are stale runs anyway", async () => {
+  const dir = projectDir();
+  let ran = false;
+  const step = { name: "demo", secrets: () => [{ name: "A" }], stale: async () => "The demo App is gone: making a new one.", run: async () => { ran = true; } };
+  const deps = stubDeps(cmd => (cmd === "gh" ? { stdout: JSON.stringify([{ name: "A" }]) } : {}));
+  assert.equal(await runCli(["demo", dir], deps, { steps: { demo: step } }), 0);
+  assert.equal(ran, true);
+  assert.match(deps.logs.join("\n"), /The demo App is gone/);
+  assert.doesNotMatch(deps.logs.join("\n"), /already exist/);
+});
+
+test("a step whose existing secrets aren't stale still short-circuits", async () => {
+  const dir = projectDir();
+  let ran = false;
+  const step = { name: "demo", secrets: () => [{ name: "A" }], stale: async () => null, run: async () => { ran = true; } };
+  const deps = stubDeps(cmd => (cmd === "gh" ? { stdout: JSON.stringify([{ name: "A" }]) } : {}));
+  assert.equal(await runCli(["demo", dir], deps, { steps: { demo: step } }), 0);
+  assert.equal(ran, false);
+  assert.match(deps.logs.join("\n"), /already exist/);
+});
+
 test("--rotate runs the step even when the secrets exist", async () => {
   const dir = projectDir();
   const seen = [];

@@ -109,6 +109,11 @@ async function api(deps, path, token, init = {}) {
   return response.json();
 }
 
+export async function publicApp(deps, slug) {
+  const response = await deps.fetch(`${API}/apps/${encodeURIComponent(slug)}`, { headers: API_HEADERS });
+  return { status: response.status, clientId: response.ok ? (await response.json()).client_id : undefined };
+}
+
 export async function fetchApp(deps, { clientId, pem }) {
   const response = await deps.fetch(`${API}/app`, { headers: { ...API_HEADERS, Authorization: `Bearer ${appJwt(clientId, pem, deps.now())}` } });
   return { ok: response.ok, status: response.status };
