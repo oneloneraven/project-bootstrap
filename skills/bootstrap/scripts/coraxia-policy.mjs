@@ -83,6 +83,14 @@ export function policyEntries(ctx, tokens, { accountId, zoneId, groups, tags = {
   return { [ctx.repo]: entries };
 }
 
+// A policy can only name a Worker by its tag, and a Worker has no tag until it exists, so the first deploy needs one.
+function stubWorker() {
+  const form = new FormData();
+  form.append("metadata", new Blob([JSON.stringify({ main_module: "worker.js", compatibility_date: "2026-10-01" })], { type: "application/json" }));
+  form.append("worker.js", new Blob(["export default { async fetch() { return new Response(null, { status: 404 }); } };\n"], { type: "application/javascript+module" }), "worker.js");
+  return form;
+}
+
 async function resolveLive(ctx, tokens, deps, options) {
   const accountId = await resolveAccountId(ctx, deps, options);
   const zoneId = tokens.some(token => token.zone) ? await resolveZoneId(ctx, deps, options) : "PLACEHOLDER-zone-id";
@@ -91,7 +99,10 @@ async function resolveLive(ctx, tokens, deps, options) {
   return withBootstrapToken(deps, accountId, async client => {
     const scripts = envs.length ? await client.get(`/accounts/${accountId}/workers/scripts`) : [];
     const tags = Object.fromEntries(envs.flatMap(env => (scripts.find(script => script.id === names[env])?.tag ? [[env, scripts.find(script => script.id === names[env]).tag]] : [])));
-    for (const env of envs) if (!tags[env]) deps.log(`The Worker ${names[env]} doesn't exist yet, so its tag is a placeholder: deploy it, then run this again.`);
+    for (const env of envs.filter(name => !tags[name])) {
+      tags[env] = (await client.putForm(`/accounts/${accountId}/workers/scripts/${encodeURIComponent(names[env])}`, stubWorker())).tag;
+      deps.log(`Created ${names[env]} as an inert stub (no routes or bindings; it answers 404) so its tag resolves. Its first deploy replaces it and keeps the tag.`);
+    }
     const wanted = [...new Set(tokens.flatMap(token => token.permissions))];
     const resolved = await resolvePermissions(client, accountId, wanted);
     return { accountId, zoneId, groups: new Map(wanted.map((name, index) => [name, resolved[index]])), tags };

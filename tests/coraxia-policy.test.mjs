@@ -120,6 +120,7 @@ const groupsFor = dir =>
 
 function resolving({ scripts = [], groups } = {}) {
   const log = [];
+  const uploads = [];
   const d = deps({
     prompt: async (question, options) => {
       assert.equal(options?.hidden, true);
@@ -130,14 +131,21 @@ function resolving({ scripts = [], groups } = {}) {
       const method = init?.method ?? "GET";
       log.push(`${method} ${path}`);
       assert.equal(init.headers.Authorization, `Bearer ${BOOTSTRAP}`);
+      const upload = method === "PUT" && path.match(/\/workers\/scripts\/([^/]+)$/);
+      if (upload) {
+        const metadata = JSON.parse(await init.body.get("metadata").text());
+        const source = await init.body.get(metadata.main_module).text();
+        uploads.push({ name: upload[1], metadata, source });
+        return { ok: true, status: 200, json: async () => ({ success: true, errors: [], result: { id: upload[1], tag: `new-${upload[1]}`.padEnd(32, "0") } }) };
+      }
       const result = path.endsWith("/tokens/verify") ? { id: "self" } : path.endsWith("/permission_groups") ? groups : path.endsWith("/workers/scripts") ? scripts : {};
       return { ok: true, status: 200, json: async () => ({ success: true, errors: [], result }) };
     },
   });
-  return { d, log };
+  return { d, log, uploads };
 }
 
-test("with --resolve it reads permission groups and Worker tags, creates nothing, and deletes the one-off token", async () => {
+test("with --resolve it reads permission groups and Worker tags, creates nothing when the Workers exist, and deletes the one-off token", async () => {
   const dir = project(["cloudflare-opentofu"], { ...cf, beta: false });
   const scripts = ["preview", "production"].map(env => ({ id: `sample-project-${env}`, tag: `tag-of-${env}`.padEnd(32, "0") }));
   const { d, log } = resolving({ scripts, groups: groupsFor(dir) });
@@ -155,13 +163,19 @@ test("with --resolve it reads permission groups and Worker tags, creates nothing
   assert.ok(entries.plan.policies.every(item => !(`${WORKER_SCOPE}` in item.resources)));
 });
 
-test("a Worker that doesn't exist yet keeps a placeholder tag and is not created", async () => {
+test("a Worker that doesn't exist yet is created as an inert stub, so its tag resolves", async () => {
   const dir = project(["cloudflare-opentofu"], { ...cf, beta: false });
-  const { d, log } = resolving({ scripts: [], groups: groupsFor(dir) });
+  const scripts = [{ id: "sample-project-preview", tag: "tag-of-preview".padEnd(32, "0") }];
+  const { d, log, uploads } = resolving({ scripts, groups: groupsFor(dir) });
   assert.equal(await run([dir, "--resolve", "--account-id", ACCOUNT, "--zone-id", ZONE], d), 0);
-  assert.match(output(d), /PLACEHOLDER-production-worker-tag/);
-  assert.ok(d.logs.some(line => /sample-project-production doesn't exist yet/.test(line)));
-  assert.ok(!log.some(call => /^(PUT|POST) /.test(call)));
+  assert.deepEqual(uploads.map(upload => upload.name), ["sample-project-production"]);
+  const [stub] = uploads;
+  assert.deepEqual(Object.keys(stub.metadata).sort(), ["compatibility_date", "main_module"]);
+  assert.match(stub.source, /status: 404/);
+  assert.doesNotMatch(output(d), /PLACEHOLDER/);
+  assert.match(output(d), new RegExp(`${WORKER_SCOPE.replaceAll(".", "\\.")}\\.new-sample-project-production`));
+  assert.ok(d.logs.some(line => /Created sample-project-production as an inert stub/.test(line)));
+  assert.ok(log.includes("DELETE /accounts/" + ACCOUNT + "/tokens/self"));
 });
 
 test("a permission that resolves to no group stops the run before anything is printed", async () => {
