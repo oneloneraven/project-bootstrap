@@ -7,6 +7,7 @@ import { realModulesDir, renderReal } from "./helpers.mjs";
 const moduleAnswers = {
   "android-toolchain": { application_id: "org.example.sample" },
   "cloudflare-opentofu": { zone_name: "example.test" },
+  "cloudflare-zone": { zone_name: "example.test", apex_redirect: true },
 };
 const manifest = name => JSON.parse(readFileSync(join(realModulesDir, name, "manifest.json"), "utf8"));
 const indexedModules = readdirSync(realModulesDir).filter(name => name !== "core" && manifest(name).claudeIndexLines?.length);

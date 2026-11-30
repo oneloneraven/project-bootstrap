@@ -56,6 +56,7 @@ A run can stop and resume: progress is kept in `.bootstrap/state.json`.
 | `web-app` | A browser app: Vite, and WebdriverIO end-to-end tests in Chromium and Firefox with axe-core accessibility checks |
 | `cloudflare-opentofu` | A Cloudflare Worker deployed from release tags, optional beta environment with promotion, PR previews, and the zone's DNS, TLS, headers and cache rules in OpenTofu |
 | `cloudflare-identity` | A central identity stack in OpenTofu, as the alternative to `cloudflare-opentofu`: the Zero Trust organisation, its login method, one admin Access application per project with a shared owner policy, Turnstile widgets, and a manual workflow that rotates a widget's secret |
+| `cloudflare-zone` | A zone stack in OpenTofu, as the alternative to `cloudflare-opentofu` for a zone shared by several apps: the CAA records, DNSSEC, TLS, HTTPS and HSTS settings, and the security header, cache and redirect rulesets, with no Worker; apps on the zone are tenants that declare only their own records |
 
 To add a stack, see [adding a module](docs/adding-a-module.md).
 

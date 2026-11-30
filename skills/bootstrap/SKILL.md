@@ -1,6 +1,6 @@
 ---
 name: bootstrap
-description: Set up a new project from an empty directory - GitHub repo, branch protection, project board, CI, tag-based releases, coding standards, privacy and security docs, and Claude configuration - from selectable modules (core, js-toolchain, python-toolchain, android-toolchain, web-app, cloudflare-opentofu, cloudflare-identity). Use when the user asks to bootstrap, scaffold or set up a new project or repository.
+description: Set up a new project from an empty directory - GitHub repo, branch protection, project board, CI, tag-based releases, coding standards, privacy and security docs, and Claude configuration - from selectable modules (core, js-toolchain, python-toolchain, android-toolchain, web-app, cloudflare-opentofu, cloudflare-identity, cloudflare-zone). Use when the user asks to bootstrap, scaffold or set up a new project or repository.
 ---
 
 # Bootstrap a project
@@ -143,7 +143,10 @@ needs is missing.
      `js-toolchain`) and `cloudflare-opentofu` (needs `web-app`), which
      rule out the other two stacks; or `cloudflare-identity` alone (a
      central identity stack: it needs none of the app modules and rules out
-     `cloudflare-opentofu`);
+     `cloudflare-opentofu`); or `cloudflare-zone` alone (a zone stack: the
+     baseline of one zone shared by several apps, with no Worker; it needs
+     none of the app modules and rules out `cloudflare-opentofu` and
+     `cloudflare-identity`);
    - each selected module's questions from its MODULE.md.
    - after the module questions, `merge_policy`: who merges a PR, and when.
      Explain that a merge to `main` that carries a release label cuts a

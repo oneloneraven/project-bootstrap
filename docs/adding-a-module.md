@@ -89,3 +89,8 @@ module, such as `cloudflare-opentofu`, builds on it like this:
 
 Two stack modules that write the same files, such as the token definitions,
 declare `conflictsWith` on each other.
+
+A file two stack modules both render, such as the zone baseline's OpenTofu,
+lives once in `cloudflare-tofu-base` and each manifest points its `from` at it
+(`../cloudflare-tofu-base/templates/...`). Don't copy it: a copy drifts, and
+the stacks stop agreeing on resource addresses.

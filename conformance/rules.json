@@ -124,6 +124,7 @@
     "cloudflare-identity": [],
     "cloudflare-opentofu": [],
     "cloudflare-tofu-base": [],
+    "cloudflare-zone": [],
     "core": [
       "check-label",
       "check-public-pages"

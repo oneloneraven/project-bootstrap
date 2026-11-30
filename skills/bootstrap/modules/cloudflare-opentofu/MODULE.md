@@ -6,7 +6,7 @@ TLS, headers, cache rules and a `www` redirect in OpenTofu (the open-source
 Terraform fork) and state in R2. On a zone another project's stack manages, it
 adds only its own records and leaves the zone to that stack.
 
-## The shapes of a zone
+## The three shapes of a zone
 
 A zone's baseline is what applies to every host on it: the CAA records,
 DNSSEC, the TLS, HTTPS and HSTS settings, and the zone rulesets (security
@@ -21,6 +21,11 @@ that says who owns the baseline:
    served from `<app_subdomain>.<zone>`, or from the apex with `serves_apex`.
    Either way the baseline, including the `www` redirect, stays with the zone's
    stack.
+3. **A zone stack**: the `cloudflare-zone` module, which declares only the
+   baseline and has no Worker. Use it for a zone with more than one app, or
+   when the baseline must outlive any one app. Its resources have the same
+   addresses as this module's, so a zone moves between the two with `import`
+   and `removed` blocks (the README's "Adopting an existing zone").
 
 ## 1. Depends on
 

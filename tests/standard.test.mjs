@@ -144,7 +144,7 @@ test("the standard fails a repository that holds any of the four Cloudflare toke
   const check = standard.checks.find(item => item.id === "no-cloudflare-token-secrets");
   assert.equal(check.kind, "secrets-absent");
   assert.deepEqual(check.names, TOKEN_SECRETS);
-  assert.deepEqual(check.modules, ["cloudflare-opentofu", "cloudflare-identity", "cloudflare-tofu-base"]);
+  assert.deepEqual(check.modules, ["cloudflare-opentofu", "cloudflare-identity", "cloudflare-zone", "cloudflare-tofu-base"]);
   const rules = JSON.parse(readFileSync(join(scriptsDir, "..", "..", "..", "conformance", "rules.json"), "utf8"));
   assert.deepEqual(rules.checks.find(item => item.id === "no-cloudflare-token-secrets").names, TOKEN_SECRETS);
 });
