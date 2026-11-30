@@ -36,6 +36,11 @@ export async function withBootstrapToken(deps, accountId, fn) {
   const self = await client.get(`/accounts/${accountId}/tokens/verify`).catch(error => {
     throw new Error(`${error.message}: the bootstrap token didn't verify. If it exists, revoke it in the dashboard.`);
   });
+  if (self.not_before && Date.parse(self.not_before) > deps.now().getTime()) {
+    throw new Error(
+      `The bootstrap token isn't valid until ${self.not_before}. The dashboard's TTL is a date range: revoke this token and make a new one whose range starts from today.`,
+    );
+  }
   try {
     return await fn(client);
   } finally {

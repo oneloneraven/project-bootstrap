@@ -166,6 +166,32 @@ test("withBootstrapToken deletes the token itself, even when the work fails", as
   assert.match(deps.logs.join("\n"), /bootstrap token.*deleted/i);
 });
 
+test("withBootstrapToken refuses a token that isn't valid yet, before any other call", async () => {
+  const deps = stubDeps();
+  const calls = [];
+  deps.fetch = async (url, init = {}) => {
+    calls.push(`${init.method ?? "GET"} ${url.replace("https://api.cloudflare.com/client/v4", "")}`);
+    return ok({ id: "self", status: "active", not_before: "2026-11-09T00:00:00Z" });
+  };
+  deps.prompt = async () => BOOTSTRAP;
+  let ran = false;
+  await assert.rejects(
+    withBootstrapToken(deps, ACCOUNT, async () => { ran = true; }),
+    error => /isn't valid until 2026-11-09T00:00:00Z/.test(error.message) && /from today/.test(error.message),
+  );
+  assert.equal(ran, false);
+  assert.deepEqual(calls, [`GET /accounts/${ACCOUNT}/tokens/verify`]);
+});
+
+test("withBootstrapToken accepts a token valid from today", async () => {
+  const deps = stubDeps();
+  deps.fetch = async () => ok({ id: "self", status: "active", not_before: "2026-11-08T00:00:00Z" });
+  deps.prompt = async () => BOOTSTRAP;
+  let ran = false;
+  await withBootstrapToken(deps, ACCOUNT, async () => { ran = true; });
+  assert.equal(ran, true);
+});
+
 test("withBootstrapToken tells the user to revoke it by hand when the deletion fails", async () => {
   const deps = stubDeps();
   deps.fetch = async (url, init = {}) => (init.method === "DELETE" ? failed(500, "nope") : ok({ id: "self", status: "active" }));
