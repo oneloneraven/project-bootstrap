@@ -25,6 +25,7 @@ const COMBINATIONS = [
   [["android-toolchain"], { application_id: "org.example.sample" }],
   [["cloudflare-opentofu"], { zone_name: "example.test", beta: true, admin: true, admin_subdomain: "admin", turnstile: true, d1: true }],
   [["cloudflare-identity"], {}],
+  [["cloudflare-zone"], { zone_name: "example.test", apex_redirect: true }],
 ];
 
 test("every manifest entry of a vault kind is staged for the vault", () => {

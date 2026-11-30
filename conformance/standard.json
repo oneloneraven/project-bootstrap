@@ -117,6 +117,7 @@
       "modules": [
         "cloudflare-opentofu",
         "cloudflare-identity",
+        "cloudflare-zone",
         "cloudflare-tofu-base"
       ],
       "names": [
@@ -131,6 +132,7 @@
       "modules": [
         "cloudflare-opentofu",
         "cloudflare-identity",
+        "cloudflare-zone",
         "cloudflare-tofu-base"
       ],
       "names": [
@@ -594,6 +596,7 @@
     "cloudflare-identity": [],
     "cloudflare-opentofu": [],
     "cloudflare-tofu-base": [],
+    "cloudflare-zone": [],
     "core": [
       "check-label",
       "check-public-pages"

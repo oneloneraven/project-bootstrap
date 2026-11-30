@@ -13,7 +13,7 @@ import { scriptNames } from "./secrets/workers.mjs";
 const PULL_REQUEST = "refs/pull/*/merge";
 const MAIN = "refs/heads/main";
 const TAGS = "refs/tags/v*";
-const STACK_MODULES = ["cloudflare-opentofu", "cloudflare-identity"];
+const STACK_MODULES = ["cloudflare-opentofu", "cloudflare-identity", "cloudflare-zone"];
 const ZONE_PERMISSIONS = /^(Workers Routes|DNS|Zone |Cache Settings|Dynamic URL Redirects)/;
 
 const stackModule = ctx => STACK_MODULES.find(name => ctx.modules.includes(name)) ?? STACK_MODULES[0];

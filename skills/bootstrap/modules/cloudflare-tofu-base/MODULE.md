@@ -38,9 +38,23 @@ None. The slug is limited to 40 characters: the state bucket is named from it.
   follows. It isn't rendered; a test checks each stack's `infra.yml` matches
   it apart from the `TF_VAR_*` lines.
 - Fragments for stack modules to place with `{{fragment_<name>}}`: the
-  `terraform` block with the R2 backend (`tofu_terraform_block`) and the
-  README sections `deleting_resources`, `r2_state_credentials` and
-  `opentofu_version`.
+  `terraform` block with the R2 backend (`tofu_terraform_block`), the README
+  sections `deleting_resources`, `r2_state_credentials`, `opentofu_version` and
+  `adopting_existing_zone`, the zone's CAA records (`caa_records`) and the
+  `infra.yml` step that runs the zone check (`zone_preflight_step`).
+- `templates/zone/`: the zone baseline's OpenTofu (the provider and zone lookup,
+  variables, the DNSSEC output, security settings and headers, cache rules and
+  the `www` redirect) that `cloudflare-opentofu` renders for a zone it owns and
+  `cloudflare-zone` renders for a zone stack. They live here once, and each
+  module's manifest points its files at them, so a resource has the same
+  address in either stack.
+- `templates/scripts/zone-preflight.mjs`: run by those two modules' `infra.yml`
+  after the plan. It reads `tofu show -json` and, only when the plan creates a
+  CAA record, DNSSEC or a zone ruleset, reads the zone with the job's
+  credential and fails if the zone already has one, naming each resource and
+  pointing to the README's "Adopting an existing zone". An import, an update
+  or a replacement is never a create. A stack that doesn't manage a zone
+  (`cloudflare-identity`) doesn't render it.
 - `templates/readme-shared-steps.md`: the disaster recovery and teardown
   steps every stack's README repeats, in order; a test checks each stack's
   README contains them. It isn't rendered.

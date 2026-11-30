@@ -1,0 +1,108 @@
+{
+  "name": "cloudflare-zone",
+  "dependsOn": [
+    "core",
+    "cloudflare-tofu-base"
+  ],
+  "conflictsWith": [
+    "cloudflare-opentofu",
+    "cloudflare-identity"
+  ],
+  "maxSlugLength": 40,
+  "questions": [
+    {
+      "key": "zone_name",
+      "type": "hostname",
+      "prompt": "Which domain (Cloudflare zone) does this stack hold the baseline of?"
+    },
+    {
+      "key": "apex_redirect",
+      "type": "boolean",
+      "prompt": "Does an app serve the zone's apex, so the stack redirects www to the apex?"
+    }
+  ],
+  "fragments": {
+    "zone_redirect_readme": {
+      "path": "templates/fragments/redirect-readme.md",
+      "when": "apex_redirect"
+    },
+    "zone_no_redirect_readme": {
+      "path": "templates/fragments/no-redirect-readme.md",
+      "when": "!apex_redirect"
+    }
+  },
+  "overrides": [],
+  "files": [
+    {
+      "from": "../cloudflare-tofu-base/templates/zone/main.tf",
+      "to": "infra/main.tf"
+    },
+    {
+      "from": "../cloudflare-tofu-base/templates/zone/variables.tf",
+      "to": "infra/variables.tf"
+    },
+    {
+      "from": "../cloudflare-tofu-base/templates/zone/outputs.tf",
+      "to": "infra/outputs.tf"
+    },
+    {
+      "from": "templates/infra/dns.tf",
+      "to": "infra/dns.tf"
+    },
+    {
+      "from": "../cloudflare-tofu-base/templates/zone/security.tf",
+      "to": "infra/security.tf"
+    },
+    {
+      "from": "../cloudflare-tofu-base/templates/zone/cache.tf",
+      "to": "infra/cache.tf"
+    },
+    {
+      "from": "../cloudflare-tofu-base/templates/zone/redirects.tf",
+      "to": "infra/redirects.tf",
+      "when": "apex_redirect"
+    },
+    {
+      "from": "templates/infra/terraform.tfvars.example",
+      "to": "infra/terraform.tfvars.example"
+    },
+    {
+      "from": "templates/infra/README.md",
+      "to": "infra/README.md",
+      "vault": true
+    },
+    {
+      "from": "templates/bootstrap/cloudflare-tokens.json",
+      "to": ".bootstrap/cloudflare/tokens.json"
+    },
+    {
+      "from": "../cloudflare-tofu-base/templates/scripts/zone-preflight.mjs",
+      "to": "scripts/zone-preflight.mjs"
+    },
+    {
+      "from": "templates/github/workflows/infra.yml",
+      "to": ".github/workflows/infra.yml"
+    }
+  ],
+  "requiredChecks": [],
+  "releasePaths": {
+    "noneAllowed": [],
+    "noneForbidden": [
+      "infra/"
+    ]
+  },
+  "claudeIndexLines": [
+    "- Cloudflare zone stack: the baseline of every host on the zone (CAA, DNSSEC, TLS, HTTPS and HSTS settings, and the zone rulesets) in OpenTofu, with no Worker: infra (in the vault). Merging `infra/` is a production change.",
+    "- Never change anything `infra/` manages, or add to a zone it manages, through an API, an MCP tool or the dashboard. Change it in `infra/` through a PR: \"Changing infrastructure\" in the infra README (in the vault)."
+  ],
+  "screening": [
+    {
+      "dependency": "Cloudflare (DNS, zone settings and rulesets, R2)",
+      "usedFor": "Holding the zone's baseline and the infrastructure state bucket",
+      "maintainer": "Cloudflare, Inc.",
+      "listed": "N",
+      "decision": "Allowed",
+      "screenedOn": "2026-11-30"
+    }
+  ]
+}

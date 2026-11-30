@@ -59,7 +59,6 @@
   ],
   "fragments": {
     "dns_apex_records": "templates/fragments/dns-apex-records.tf",
-    "caa_records": "templates/fragments/caa-records.tf",
     "dns_app_subdomain": {
       "path": "templates/fragments/dns-app-subdomain.tf",
       "when": "!serves_apex"
@@ -302,15 +301,15 @@
       "to": ".dev.vars.example"
     },
     {
-      "from": "templates/infra/main.tf",
+      "from": "../cloudflare-tofu-base/templates/zone/main.tf",
       "to": "infra/main.tf"
     },
     {
-      "from": "templates/infra/variables.tf",
+      "from": "../cloudflare-tofu-base/templates/zone/variables.tf",
       "to": "infra/variables.tf"
     },
     {
-      "from": "templates/infra/outputs.tf",
+      "from": "../cloudflare-tofu-base/templates/zone/outputs.tf",
       "to": "infra/outputs.tf",
       "when": "!zone_shared"
     },
@@ -345,17 +344,17 @@
       "when": "d1"
     },
     {
-      "from": "templates/infra/redirects.tf",
+      "from": "../cloudflare-tofu-base/templates/zone/redirects.tf",
       "to": "infra/redirects.tf",
       "when": "!zone_shared"
     },
     {
-      "from": "templates/infra/security.tf",
+      "from": "../cloudflare-tofu-base/templates/zone/security.tf",
       "to": "infra/security.tf",
       "when": "!zone_shared"
     },
     {
-      "from": "templates/infra/cache.tf",
+      "from": "../cloudflare-tofu-base/templates/zone/cache.tf",
       "to": "infra/cache.tf",
       "when": "!zone_shared"
     },

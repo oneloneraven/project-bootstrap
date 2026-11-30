@@ -16,6 +16,7 @@ const renders = {
   "no beta and d1": renderReal(["cloudflare-opentofu"], { ...cf, beta: false, d1: true }),
   "beta, d1, admin and turnstile": renderReal(["cloudflare-opentofu"], { ...cf, beta: true, d1: true, ...admin }),
   "identity": renderReal(["cloudflare-identity"], {}),
+  "zone": renderReal(["cloudflare-zone"], { ...cf, apex_redirect: true }),
 };
 
 const COVERED = ["deploy.yml", "promote.yml", "preview.yml", "infra.yml", "sync-worker-secrets.yml", "bootstrap-state.yml", "rotate-turnstile-secret.yml"];
@@ -51,7 +52,7 @@ test("the action's commit lives in one constant, and every covered workflow rend
 
 test("every covered workflow's every job gets id-token write and the credential action as its first step", () => {
   for (const [name, dir] of Object.entries(renders)) {
-    assert.ok(covered(dir).length >= 3, name);
+    assert.ok(covered(dir).length >= (name === "zone" ? 2 : 3), name);
     for (const file of covered(dir)) {
       const workflow = parse(dir, file);
       for (const [jobName, job] of Object.entries(workflow.jobs)) {

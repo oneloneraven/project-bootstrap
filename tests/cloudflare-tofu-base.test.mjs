@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderReal } from "./helpers.mjs";
 
-const renders = { beta: renderReal(["cloudflare-opentofu"], { zone_name: "example.test", beta: true }), nobeta: renderReal(["cloudflare-opentofu"], { zone_name: "example.test", beta: false }), identity: renderReal(["cloudflare-identity"]) };
-const stacks = { "cloudflare-opentofu": "github/workflows/infra.yml", "cloudflare-identity": "github/workflows/infra.yml" };
+const renders = { beta: renderReal(["cloudflare-opentofu"], { zone_name: "example.test", beta: true }), nobeta: renderReal(["cloudflare-opentofu"], { zone_name: "example.test", beta: false }), identity: renderReal(["cloudflare-identity"]), zone: renderReal(["cloudflare-zone"], { zone_name: "example.test", apex_redirect: true }) };
+const stacks = { "cloudflare-opentofu": "github/workflows/infra.yml", "cloudflare-identity": "github/workflows/infra.yml", "cloudflare-zone": "github/workflows/infra.yml" };
 
 test("the base's manual steps run in the order the work needs: policies, then the state bucket, then R2 credentials", () => {
   const doc = readFileSync(new URL("../skills/bootstrap/modules/cloudflare-tofu-base/MODULE.md", import.meta.url), "utf8");
@@ -55,7 +55,7 @@ test("a stack's README repeats the shared recovery and teardown steps", () => {
 test("the shared README sections and the backend live only in the base", () => {
   const stackReadme = readFileSync(new URL("infra/README.md", stackTemplates), "utf8");
   for (const heading of ["## Deleting resources", "### R2 state credentials", "### OpenTofu version"]) assert.ok(!stackReadme.includes(heading), heading);
-  assert.ok(!readFileSync(new URL("infra/main.tf", stackTemplates), "utf8").includes('backend "s3"'));
+  assert.ok(!readFileSync(new URL("zone/main.tf", baseTemplates), "utf8").includes('backend "s3"'));
   for (const dir of Object.values(renders)) {
     assert.match(readFileSync(join(dir, ".bootstrap/vault/infra/README.md"), "utf8"), /## Deleting resources[\s\S]*### R2 state credentials[\s\S]*### OpenTofu version/);
     assert.match(readFileSync(join(dir, "infra/main.tf"), "utf8"), /backend "s3" \{\n    bucket\s+= "sample-project-tfstate"/);

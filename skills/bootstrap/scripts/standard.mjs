@@ -37,14 +37,14 @@ const CONFORMANCE_CHECKS = [
     id: "no-cloudflare-secret",
     title: "No long-lived Cloudflare secret",
     kind: "secrets-absent",
-    modules: ["cloudflare-opentofu", "cloudflare-identity", "cloudflare-tofu-base"],
+    modules: ["cloudflare-opentofu", "cloudflare-identity", "cloudflare-zone", "cloudflare-tofu-base"],
     names: ["CLOUDFLARE_API_TOKEN"],
   },
   {
     id: "no-cloudflare-token-secrets",
     title: "No Cloudflare token secrets: credentials come from Coraxia",
     kind: "secrets-absent",
-    modules: ["cloudflare-opentofu", "cloudflare-identity", "cloudflare-tofu-base"],
+    modules: ["cloudflare-opentofu", "cloudflare-identity", "cloudflare-zone", "cloudflare-tofu-base"],
     names: ["CLOUDFLARE_DEPLOY_TOKEN", "CLOUDFLARE_INFRA_APPLY_TOKEN", "CLOUDFLARE_PREVIEW_TOKEN", "CLOUDFLARE_INFRA_PLAN_TOKEN"],
   },
 ].map(check => ({ group: "conformance", ...check }));
