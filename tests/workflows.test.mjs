@@ -208,7 +208,7 @@ test("cloudflare dev serves on the port the launch config expects", () => {
 const triggers = text => text.match(/^on:\n((?:  .*\n|\n)+)/m)[1];
 
 test("every workflow that runs PR checks cancels superseded runs, and never cancels pushes or releases", () => {
-  const exempt = new Set(["project-status-sync.yml", "release.yml"]);
+  const exempt = new Set(["project-status-sync.yml", "release.yml", "require-release-label.yml"]);
   let checked = 0;
   for (const [name, dir] of Object.entries(renders)) {
     for (const wf of workflows(dir)) {
@@ -230,6 +230,11 @@ test("every workflow that runs PR checks cancels superseded runs, and never canc
   }
   assert.ok(checked >= 8, String(checked));
   assert.match(read(renders.core, ".github/workflows/release.yml"), /cancel-in-progress: false/);
+});
+
+test("the release-label check is never cancelled, so a re-run can't leave its newest result cancelled", () => {
+  const text = read(renders.core, ".github/workflows/require-release-label.yml");
+  assert.doesNotMatch(text, /^concurrency:/m);
 });
 
 for (const [name, key] of [["beta", "cfBeta"], ["no beta", "cfNoBeta"]]) {
