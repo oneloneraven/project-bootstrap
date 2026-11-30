@@ -20,21 +20,21 @@ test("the base's manual steps run in the order the work needs: policies, then th
 const baseTemplates = new URL("../skills/bootstrap/modules/cloudflare-tofu-base/templates/", import.meta.url);
 const stackTemplates = new URL("../skills/bootstrap/modules/cloudflare-opentofu/templates/", import.meta.url);
 const skeleton = readFileSync(new URL("infra.skeleton.yml", baseTemplates), "utf8");
-const withoutTfVars = text => text.split("\n").filter(line => !/^\s+TF_VAR_/.test(line)).join("\n");
+const withoutStackLines = text => text.split("\n").filter(line => !/^\s+TF_VAR_/.test(line) && !line.includes("{{fragment_zone_preflight_step}}")).join("\n");
 
 for (const stack of Object.keys(stacks)) {
   test(`${stack}'s infra.yml equals the base skeleton apart from its TF_VAR_ lines`, () => {
     const stackFile = new URL(`../skills/bootstrap/modules/${stack}/templates/github/workflows/infra.yml`, import.meta.url);
-    assert.equal(withoutTfVars(readFileSync(stackFile, "utf8")), withoutTfVars(skeleton));
+    assert.equal(withoutStackLines(readFileSync(stackFile, "utf8")), withoutStackLines(skeleton));
   });
 }
 
 test("the skeleton comparison fails on drift outside the TF_VAR_ lines and ignores changes to them", () => {
   const stack = readFileSync(new URL("github/workflows/infra.yml", stackTemplates), "utf8");
   const drifted = stack.replace("tofu fmt -check -recursive", "tofu fmt -recursive");
-  assert.notEqual(withoutTfVars(drifted), withoutTfVars(skeleton));
+  assert.notEqual(withoutStackLines(drifted), withoutStackLines(skeleton));
   const extra = stack.replace("      TF_VAR_cloudflare_account_id", "      TF_VAR_owner: ${{ secrets.OWNER }}\n      TF_VAR_cloudflare_account_id");
-  assert.equal(withoutTfVars(extra), withoutTfVars(skeleton));
+  assert.equal(withoutStackLines(extra), withoutStackLines(skeleton));
 });
 
 test("the skeleton keeps the delete guard and the version token", () => {

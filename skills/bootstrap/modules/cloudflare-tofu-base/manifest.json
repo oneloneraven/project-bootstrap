@@ -5,7 +5,9 @@
     "tofu_terraform_block": "templates/fragments/terraform-block.tf",
     "deleting_resources": "templates/fragments/readme-deleting-resources.md",
     "r2_state_credentials": "templates/fragments/readme-r2-state-credentials.md",
-    "opentofu_version": "templates/fragments/readme-opentofu-version.md"
+    "opentofu_version": "templates/fragments/readme-opentofu-version.md",
+    "adopting_existing_zone": "templates/fragments/readme-adopting-existing-zone.md",
+    "zone_preflight_step": "templates/fragments/zone-preflight-step.yml"
   },
   "overrides": [],
   "files": [

@@ -51,6 +51,7 @@ jobs:
       - run: tofu validate
       - name: Plan
         run: tofu plan -no-color -input=false -out=tfplan
+{{fragment_zone_preflight_step}}
       - name: Refuse unplanned deletes or replacements
         if: ${{ !inputs.allow_deletes }}
         run: |

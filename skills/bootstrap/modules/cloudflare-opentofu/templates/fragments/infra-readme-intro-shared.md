@@ -5,4 +5,4 @@ providers and state format): this project's own DNS records in
 stack that manages it. The Worker itself is deployed by wrangler from the
 release workflows. The only things outside OpenTofu are the state bucket (it
 must exist before OpenTofu can use it), Worker runtime secrets and the CI
-credentials below.
+credentials below.{{fragment_infra_readme_apex_intro}}
