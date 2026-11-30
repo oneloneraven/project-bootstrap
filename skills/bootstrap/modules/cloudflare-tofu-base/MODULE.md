@@ -163,10 +163,13 @@ policy entries as JSON. Without `--resolve` the permission-group ids and
 Worker tags are placeholders. With `--resolve` it asks for a one-off
 bootstrap token at a hidden prompt (Cloudflare dashboard → Manage Account →
 Account API Tokens → Create Token → Custom token; its permissions are
-Account: Account API Tokens: Edit and Account: Workers Scripts: Read, and it
+Account: Account API Tokens: Edit and Account: Workers Scripts: Edit, and it
 expires today), reads the permission groups and the Workers' tags, and
-deletes the token. It creates nothing in Cloudflare, so a Worker that doesn't
-exist yet keeps a placeholder tag until it has been deployed. The user adds
+deletes the token. A Worker that doesn't exist yet has no tag, and its first
+deploy can't get a credential without one, so the script creates it as an
+inert stub (no routes or bindings; it answers 404) and uses its tag. The
+Worker's first deploy replaces the stub and keeps the tag. It creates nothing
+else. The user adds
 the entries to the policies file in the vault and runs the command that
 Coraxia's `scripts/policies.mjs` prints. Claude never writes to the vault.
 
