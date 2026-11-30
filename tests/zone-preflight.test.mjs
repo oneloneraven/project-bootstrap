@@ -93,7 +93,7 @@ test("every conflict is named and the message points to the adoption recipe", as
   const reader = zone({ rulesets: [{ kind: "zone", phase: "http_request_cache_settings" }], caaRecords: [{ id: "r1" }], status: "active" });
   const conflicts = await findConflicts(plan([ruleset("app_cache_rules", "http_request_cache_settings"), caa("issue-a"), dnssec()]), reader);
   const message = describeConflicts(conflicts);
-  for (const address of ["cloudflare_ruleset.app_cache_rules", 'cloudflare_dns_record.app_caa["issue-a"]', "cloudflare_zone_dnssec.app"]) assert.match(message, new RegExp(address.replace(/[[\]"]/g, "\\$&")));
+  for (const address of ["cloudflare_ruleset.app_cache_rules", 'cloudflare_dns_record.app_caa["issue-a"]', "cloudflare_zone_dnssec.app"]) assert.ok(message.includes(address), address);
   assert.match(message, /Adopting an existing zone/);
   assert.match(message, /removed/);
 });
