@@ -251,3 +251,35 @@ test("release-app resume stops when the App in Pass no longer exists on GitHub",
   await assert.rejects(releaseApp.run(c, deps, { vault, rotate: false, pollIntervalMs: 1, pollLimitMs: 50 }), /The release App in Pass no longer exists on GitHub \(HTTP 404\)/);
   assert.ok(!deps.calls.some(call => call.args[0] === "secret" || call.args[0] === "variable"));
 });
+
+const staleDeps = ({ clientId = "Iv1.current", status = 200, body = { client_id: "Iv1.current" } } = {}) => {
+  const deps = stubDeps((cmd, args) => (cmd === "gh" && args[0] === "variable" && args[1] === "get" ? (clientId ? { stdout: `${clientId}\n` } : { status: 1, stderr: "variable not found" }) : {}));
+  const urls = [];
+  deps.fetch = async url => {
+    urls.push(url);
+    return { ok: status === 200, status, json: async () => body };
+  };
+  return { deps, urls };
+};
+
+test("release-app is stale when its App no longer exists on GitHub", async () => {
+  const { deps, urls } = staleDeps({ status: 404, body: {} });
+  assert.match(await releaseApp.stale(ctx(), deps), /sample-project-release no longer exists on GitHub/);
+  assert.deepEqual(urls, ["https://api.github.com/apps/sample-project-release"]);
+});
+
+test("release-app is stale when the variable names another App", async () => {
+  const { deps } = staleDeps({ clientId: "Iv1.old" });
+  assert.match(await releaseApp.stale(ctx(), deps), /RELEASE_APP_CLIENT_ID doesn't match/);
+});
+
+test("release-app isn't stale when its App exists and matches, or when GitHub can't say", async () => {
+  assert.equal(await releaseApp.stale(ctx(), staleDeps().deps), null);
+  assert.equal(await releaseApp.stale(ctx(), staleDeps({ status: 500, body: {} }).deps), null);
+  assert.equal(await releaseApp.stale(ctx(), staleDeps({ clientId: "" }).deps), null);
+  const offline = staleDeps().deps;
+  offline.fetch = async () => {
+    throw new Error("network down");
+  };
+  assert.equal(await releaseApp.stale(ctx(), offline), null);
+});
