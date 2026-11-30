@@ -30,7 +30,7 @@ State lives in the R2 bucket `{{slug}}-tfstate`, never in git.
 
 {{fragment_deleting_resources}}
 
-## Setup
+{{fragment_infra_readme_adopting_owned}}## Setup
 
 {{fragment_infra_readme_setup_owned}}{{fragment_infra_readme_setup_shared}}
 

@@ -1,0 +1,4 @@
+      - name: Check the plan against the zone
+        run: |
+          tofu show -json tfplan > "$RUNNER_TEMP/plan.json"
+          node ../scripts/zone-preflight.mjs "$RUNNER_TEMP/plan.json"

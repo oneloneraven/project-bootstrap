@@ -62,9 +62,11 @@ function checkQuestions(input, manifests) {
     throw new Error(`github_plan must be one of ${GITHUB_PLANS.join(", ")} for a private repository`);
   }
   if (!OWNER_TYPES.includes(input.owner_type)) throw new Error(`owner_type must be one of ${OWNER_TYPES.join(", ")}`);
-  for (const { key, type, when } of manifests.flatMap(m => m.questions ?? [])) {
+  for (const { key, type, when, unless, default: fallback } of manifests.flatMap(m => m.questions ?? [])) {
     if (when && !input[when]) continue;
+    if (unless && input[unless]) continue;
     const value = input[key];
+    if (value === undefined && fallback !== undefined) continue;
     if (type === "boolean") {
       if (typeof value !== "boolean") throw new Error(`${key} must be true or false`);
     } else if (typeof value !== "string" || !value.trim()) {

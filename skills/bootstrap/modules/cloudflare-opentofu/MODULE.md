@@ -6,6 +6,22 @@ TLS, headers, cache rules and a `www` redirect in OpenTofu (the open-source
 Terraform fork) and state in R2. On a zone another project's stack manages, it
 adds only its own records and leaves the zone to that stack.
 
+## The shapes of a zone
+
+A zone's baseline is what applies to every host on it: the CAA records,
+DNSSEC, the TLS, HTTPS and HSTS settings, and the zone rulesets (security
+headers, cache rules and redirects). A zone allows one ruleset per phase, so
+whoever declares a phase declares it for every app on the zone. Pick the shape
+that says who owns the baseline:
+
+1. **A single-app domain** (`zone_shared` no): this module owns the zone. The
+   app serves the apex, and this stack declares the baseline.
+2. **A tenant on a shared zone** (`zone_shared` yes): another stack owns the
+   baseline, and this module declares only the app's own records. The app is
+   served from `<app_subdomain>.<zone>`, or from the apex with `serves_apex`.
+   Either way the baseline, including the `www` redirect, stays with the zone's
+   stack.
+
 ## 1. Depends on
 
 `web-app` (and through it, `js-toolchain`).
@@ -16,15 +32,23 @@ adds only its own records and leaves the zone to that stack.
   active zone in the user's Cloudflare account. Ask them to confirm.
 - **`zone_shared`** (yes or no): whether the zone is already managed by another
   project's stack, so this project adds only its own records. If yes, the app
-  is served from `<app_subdomain>.<zone>` instead of the apex, and the module
-  leaves out everything zone-wide: the apex and `www` records, the redirect,
-  CAA, TLS, HTTPS, HSTS, DNSSEC, the security header and cache rules, and
-  their permissions on the infra tokens. Those stay with the stack that owns
-  the zone.
-- **`app_subdomain`** (asked only when `zone_shared` is yes): the app
-  hostname's first label, such as `status` for `status.<zone>`. One lower-case
-  DNS label, different from `admin_subdomain`. With a beta, the beta hostname
-  is `<app_subdomain>-beta.<zone>`.
+  is served from `<app_subdomain>.<zone>` instead of the apex (unless
+  `serves_apex`), and the module leaves out everything zone-wide: the
+  redirect, CAA, TLS, HTTPS, HSTS, DNSSEC, the security header and cache
+  rules, and their permissions on the infra tokens. Those stay with the stack
+  that owns the zone.
+- **`serves_apex`** (yes or no; asked only when `zone_shared` is yes, and
+  defaults to no): whether the app serves the zone's apex and `www.` instead of
+  a subdomain of its own, as a brand website does on a domain that other apps
+  share and whose baseline another stack owns. If yes, the app's host is the zone itself, the
+  module declares the apex and `www.` records (and `beta.` with a beta), and
+  `app_subdomain` isn't asked. It still declares no redirect ruleset and no
+  baseline: the `www` to apex redirect is a rule in the redirect ruleset of the
+  stack that owns the zone, so tell the user to make sure that stack has it.
+- **`app_subdomain`** (asked only when `zone_shared` is yes and `serves_apex`
+  is no): the app hostname's first label, such as `status` for
+  `status.<zone>`. One lower-case DNS label, different from `admin_subdomain`.
+  With a beta, the beta hostname is `<app_subdomain>-beta.<zone>`.
 - **`beta`** (yes or no): with a beta, each release tag deploys to
   `beta.<zone>` and a person promotes a chosen tag to production with
   "Promote to production". Without one, each tag deploys straight to
@@ -73,8 +97,20 @@ and preview hostnames are built from it.
   yet, and that the stack managing the zone doesn't declare them: stop and
   agree what happens if one does. The zone's TLS, HSTS and security headers
   come from that stack and apply to these hostnames too.
+- **On a shared zone with `serves_apex`, the app takes over the zone's apex.**
+  OpenTofu adds proxied placeholder A and CNAME records for `<zone>` and
+  `www.<zone>` (and `beta.<zone>`), and the production Worker route is
+  `<zone>/*`. Ask the user to check the apex, `www.` and `beta.` have no record
+  yet, and that the zone stack's redirect ruleset has the `www` to apex rule,
+  and apply the zone stack first: without the rule, `www.` answers with the
+  placeholder instead of redirecting.
+- **A first apply that would create what the zone already has fails before it
+  applies.** `infra.yml` checks the plan against the zone and names each CAA
+  record, DNSSEC or zone ruleset it would create that already exists. The
+  README's "Adopting an existing zone" says how to import them and release
+  them from their previous owner.
 - Without a beta, the first merged release deploys straight to the apex (or,
-  with `zone_shared`, to `<app_subdomain>.<zone>`).
+  with `zone_shared` and no `serves_apex`, to `<app_subdomain>.<zone>`).
 - **Coraxia's credentials may edit only this project's own Workers,** and a
   credential can only be scoped to a Worker that exists, so the policy entries
   carry placeholder Worker tags until the first deploy has created each Worker.
@@ -146,12 +182,19 @@ and preview hostnames are built from it.
   CAA, TLS 1.2 minimum, HSTS, always HTTPS, DNSSEC, security headers, cache
   rules, and a README with setup, deleting resources, disaster recovery and
   teardown. With `zone_shared`, only the provider, backend, this project's own
-  placeholder records (`infra/dns-shared.tf`, and the beta and admin ones) and
-  the README.
+  placeholder records (`infra/dns-shared.tf`: the app's subdomain, or with
+  `serves_apex` the apex and `www.`; and the beta and admin ones) and the
+  README.
 - The workflows `infra.yml`, `preview.yml`, `deploy.yml`, and `promote.yml`
   (beta only), and with `admin` or `turnstile` `sync-worker-secrets.yml`.
   `infra.yml` refuses plans that delete or replace; a manual run with
-  `allow_deletes` applies one on purpose. `scripts/bootstrap-state.mjs`
+  `allow_deletes` applies one on purpose. After the plan it runs
+  `scripts/zone-preflight.mjs` (from `cloudflare-tofu-base`), which reads the
+  plan with `tofu show -json` and fails when the plan would create a zone
+  ruleset for a phase the zone already has, a CAA record when the zone has CAA
+  records this stack doesn't manage, or DNSSEC when it is already enabled. It
+  reads the zone with the job's own credential and only when the plan creates
+  one of those, so a tenant makes no call. `scripts/bootstrap-state.mjs`
   and `bootstrap-state.yml` come from `cloudflare-tofu-base`, which also
   carries the OpenTofu version pin for `infra.yml`.
 - Merges into `package.json`: adds wrangler, and its `e2e:server` script
@@ -293,8 +336,8 @@ Only with `turnstile`.
    `infra/terraform.tfvars.json`, keyed by the project slug, by PR:
    `"<slug>": { "name": "<slug>", "domains": ["<app host>"], "mode": "managed" }`,
    where the app host is `<zone_name>`, or `<app_subdomain>.<zone_name>` with
-   `zone_shared`. With a beta, `domains` also lists `beta.<zone_name>` (or
-   `<app_subdomain>-beta.<zone_name>`). After its apply, read
+   `zone_shared` and no `serves_apex`. With a beta, `domains` also lists
+   `beta.<zone_name>` (or `<app_subdomain>-beta.<zone_name>`). After its apply, read
    the `widget_sitekey` output for the project.
 2. In this project's `wrangler.jsonc`, set `TURNSTILE_SITEKEY` in the
    `production` vars (and the `beta` vars, with a beta) to it, by PR.

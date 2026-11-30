@@ -17,9 +17,17 @@
       "prompt": "Is the zone already managed by another project's stack, so this project adds only its own records?"
     },
     {
+      "key": "serves_apex",
+      "type": "boolean",
+      "when": "zone_shared",
+      "default": false,
+      "prompt": "Does the app serve the zone's apex and www, rather than a subdomain of its own?"
+    },
+    {
       "key": "app_subdomain",
       "type": "dns_label",
       "when": "zone_shared",
+      "unless": "serves_apex",
       "prompt": "Which subdomain serves the app on the shared zone?"
     },
     {
@@ -50,6 +58,16 @@
     }
   ],
   "fragments": {
+    "dns_apex_records": "templates/fragments/dns-apex-records.tf",
+    "caa_records": "templates/fragments/caa-records.tf",
+    "dns_app_subdomain": {
+      "path": "templates/fragments/dns-app-subdomain.tf",
+      "when": "!serves_apex"
+    },
+    "dns_app_apex": {
+      "path": "templates/fragments/dns-apex-records.tf",
+      "when": "serves_apex"
+    },
     "admin_production_vars": {
       "path": "templates/fragments/admin-production-vars.json",
       "when": "admin"
@@ -217,6 +235,10 @@
       "path": "templates/fragments/infra-readme-transform-owned.md",
       "when": "!zone_shared"
     },
+    "infra_readme_adopting_owned": {
+      "path": "templates/fragments/infra-readme-adopting-owned.md",
+      "when": "!zone_shared"
+    },
     "infra_readme_intro_owned": {
       "path": "templates/fragments/infra-readme-intro-owned.md",
       "when": "!zone_shared"
@@ -224,6 +246,14 @@
     "infra_readme_intro_shared": {
       "path": "templates/fragments/infra-readme-intro-shared.md",
       "when": "zone_shared"
+    },
+    "infra_readme_apex_intro": {
+      "path": "templates/fragments/infra-readme-apex-intro.md",
+      "when": "serves_apex"
+    },
+    "infra_readme_apex_setup": {
+      "path": "templates/fragments/infra-readme-apex-setup.md",
+      "when": "serves_apex"
     },
     "infra_readme_changing_owned": {
       "path": "templates/fragments/infra-readme-changing-owned.md",
@@ -347,6 +377,10 @@
       "from": "templates/infra/README.md",
       "to": "infra/README.md",
       "vault": true
+    },
+    {
+      "from": "../cloudflare-tofu-base/templates/scripts/zone-preflight.mjs",
+      "to": "scripts/zone-preflight.mjs"
     },
     {
       "from": "templates/github/workflows/infra.yml",
