@@ -22,3 +22,5 @@ jobs:
         with:
           fail-on-severity: high
           deny-licenses: GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later, SSPL-1.0
+          # jszip is MIT or GPL-3.0-or-later, and we use it under MIT.
+          allow-dependencies-licenses: pkg:npm/jszip

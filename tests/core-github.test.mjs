@@ -14,6 +14,12 @@ test("core renders its workflows", () => {
   }
 });
 
+test("dependency review allows jszip, which is MIT or GPL, under MIT", () => {
+  const review = read(".github/workflows/dependency-review.yml");
+  assert.match(review, /deny-licenses: .*GPL-3\.0-or-later/);
+  assert.match(review, /^ +allow-dependencies-licenses: pkg:npm\/jszip$/m);
+});
+
 test("every workflow declares top-level permissions", () => {
   for (const wf of workflows) assert.match(read(wf), /^permissions:/m, wf);
 });
