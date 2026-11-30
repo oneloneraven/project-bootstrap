@@ -39,12 +39,12 @@ that says who owns the baseline:
   that owns the zone.
 - **`serves_apex`** (yes or no; asked only when `zone_shared` is yes, and
   defaults to no): whether the app serves the zone's apex and `www.` instead of
-  a subdomain of its own, as the One Lone Raven website does on a zone whose
-  baseline is in a zone stack. If yes, the app's host is the zone itself, the
+  a subdomain of its own, as a brand website does on a domain that other apps
+  share and whose baseline another stack owns. If yes, the app's host is the zone itself, the
   module declares the apex and `www.` records (and `beta.` with a beta), and
   `app_subdomain` isn't asked. It still declares no redirect ruleset and no
-  baseline: the `www` to apex redirect is a rule in the zone stack's redirect
-  ruleset, so tell the user to make sure that stack has it.
+  baseline: the `www` to apex redirect is a rule in the redirect ruleset of the
+  stack that owns the zone, so tell the user to make sure that stack has it.
 - **`app_subdomain`** (asked only when `zone_shared` is yes and `serves_apex`
   is no): the app hostname's first label, such as `status` for
   `status.<zone>`. One lower-case DNS label, different from `admin_subdomain`.
