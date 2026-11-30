@@ -6,12 +6,12 @@ import { render, resolveModules, validateAnswers } from "../skills/bootstrap/scr
 
 export const realModulesDir = fileURLToPath(new URL("../skills/bootstrap/modules", import.meta.url));
 
-export function renderReal(selected, extraAnswers = {}) {
+export function renderReal(selected, extraAnswers = {}, { stage } = {}) {
   const base = JSON.parse(readFileSync(new URL("./fixtures/answers-core.json", import.meta.url), "utf8"));
   const { answers } = validateAnswers({ ...base, ...extraAnswers });
   const dest = mkdtempSync(join(tmpdir(), "real-"));
   const modules = resolveModules(selected, realModulesDir);
-  render({ modules, answers, modulesDir: realModulesDir, destDir: dest });
+  render({ modules, answers, modulesDir: realModulesDir, destDir: dest, stage });
   return dest;
 }
 
