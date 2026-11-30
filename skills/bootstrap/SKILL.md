@@ -218,7 +218,8 @@ needs is missing.
    Then render with `--stage initial`
    (no `--dry-run`). Run each module's scaffold instructions. Also render
    the full set (no `--stage`) into a temporary directory and run each
-   module's smoke check there, so the first PR will be green. Fix template
+   module's smoke check there, so the first PR will be green. Run the
+   checks on the initial render as well, so the first commit is green. Fix template
    defects in the plugin, not by hand in the project.
 6. **`repo-created`**: `gh repo create $R --<visibility> --source <dir> --remote origin --description "<description>"`.
    Creating a public repo may be blocked by the harness's permission

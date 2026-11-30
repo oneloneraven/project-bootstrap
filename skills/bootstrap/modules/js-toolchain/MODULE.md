@@ -68,4 +68,6 @@ None.
 
 On the full render, scaffolded as above:
 `pnpm install && pnpm format && pnpm lint && pnpm typecheck && pnpm test`.
-All exit 0. Run it with the Node in `.nvmrc`, not the machine's own.
+All exit 0. Run `pnpm lint && pnpm typecheck && pnpm test` on the
+`--stage initial` render alone too: it is the first commit on `main`, and
+re-rendering it is how an existing project picks up a newer plugin. Run it with the Node in `.nvmrc`, not the machine's own.

@@ -53,3 +53,16 @@ test("links still resolve with the module added", () => {
 test("Biome leaves .bootstrap alone, so it never reformats the record state.mjs writes", () => {
   assert.ok(JSON.parse(read("biome.json")).files.includes.includes("!**/.bootstrap"));
 });
+
+const globToRegExp = glob =>
+  new RegExp(`^${glob.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*\//g, "\u0000").replace(/\*/g, "[^/]*").replace(/\u0000/g, "(?:.*/)?")}$`);
+
+for (const selected of [["js-toolchain"], ["js-toolchain", "web-app"], ["js-toolchain", "web-app", "cloudflare-opentofu"]]) {
+  test(`the initial stage of ${selected.join(" + ")} gives typecheck at least one input`, () => {
+    const initial = renderReal(selected, { zone_name: "example.test" }, { stage: "initial" });
+    const tsconfig = JSON.parse(readFileSync(join(initial, "tsconfig.json"), "utf8"));
+    const patterns = tsconfig.include.map(globToRegExp);
+    const inputs = [...files(initial)].filter(path => path.endsWith(".js") && patterns.some(pattern => pattern.test(path)));
+    assert.ok(inputs.length > 0, `no file matches ${tsconfig.include.join(", ")}`);
+  });
+}
