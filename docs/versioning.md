@@ -50,6 +50,10 @@ because a push made with the default `GITHUB_TOKEN` doesn't trigger other
 workflows. The workflow never pushes to `main`, so branch protection is
 unaffected. `workflow_dispatch` remains as a manual override.
 
+After a release, the maintainer refreshes the installed plugin, because
+Claude Code keeps running the old version until then: see
+[Update](../README.md#update).
+
 ## Database migrations: expand and contract
 
 Where a project has a database, migrations run before the new code deploys,

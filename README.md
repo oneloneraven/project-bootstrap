@@ -15,6 +15,18 @@ you through the few steps only you can do.
 
 Each GitHub Release also carries the plugin as a zip.
 
+## Update
+
+Claude Code keeps running the installed version until you refresh it. After
+each release, run:
+
+```
+claude plugin marketplace update oneloneraven
+claude plugin update project-bootstrap@oneloneraven
+```
+
+Then restart any open sessions.
+
 ## Use
 
 Open a new Claude Code session in an empty directory and ask Claude to
