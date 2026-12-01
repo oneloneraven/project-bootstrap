@@ -1,0 +1,1 @@
+- Open every PR as a draft with its `release:` label set at creation, then mark it ready: [versioning](docs/versioning.md).

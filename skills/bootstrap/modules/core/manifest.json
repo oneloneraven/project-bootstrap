@@ -1,7 +1,14 @@
 {
   "name": "core",
   "dependsOn": [],
-  "questions": [],
+  "questions": [
+    {
+      "key": "releases",
+      "type": "boolean",
+      "default": true,
+      "prompt": "Does the repository release anything? Answer no for a content repository (a brand kit, private documentation) that nothing consumes as a version: it then gets no release workflow, release labels or release App, and is core only."
+    }
+  ],
   "mergePolicies": {
     "claude": {
       "rule": [
@@ -9,7 +16,15 @@
         "  check passes, including PRs that cut a release. This is standing approval:",
         "  it asks first only when it needs the maintainer's input."
       ],
-      "index": "- Merge a PR yourself once it meets the definition of done and every required check passes, release PRs included; this is standing approval: [workflow](docs/workflow.md#pull-requests)."
+      "index": "- Merge a PR yourself once it meets the definition of done and every required check passes, release PRs included; this is standing approval: [workflow](docs/workflow.md#pull-requests).",
+      "withoutReleases": {
+        "rule": [
+          "- Claude merges a PR once it meets the definition of done and every required",
+          "  check passes. This is standing approval: it asks first only when it needs",
+          "  the maintainer's input."
+        ],
+        "index": "- Merge a PR yourself once it meets the definition of done and every required check passes; this is standing approval: [workflow](docs/workflow.md#pull-requests)."
+      }
     },
     "claude-except-release": {
       "rule": [
@@ -18,7 +33,8 @@
         "  (any label but `release: none`). This is standing approval for every other",
         "  merge."
       ],
-      "index": "- Merge a PR yourself once it meets the definition of done and every required check passes, but ask the maintainer before merging one that cuts a release; this is standing approval for every other merge: [workflow](docs/workflow.md#pull-requests)."
+      "index": "- Merge a PR yourself once it meets the definition of done and every required check passes, but ask the maintainer before merging one that cuts a release; this is standing approval for every other merge: [workflow](docs/workflow.md#pull-requests).",
+      "needsReleases": true
     },
     "maintainer": {
       "rule": [
@@ -26,6 +42,60 @@
         "  definition of done, and stops there."
       ],
       "index": "- Never merge a PR: mark it ready and leave the merge to the maintainer: [workflow](docs/workflow.md#pull-requests)."
+    }
+  },
+  "fragments": {
+    "claude_release_line": {
+      "path": "templates/fragments/claude-release-line.md",
+      "when": "releases"
+    },
+    "claude_draft_line": {
+      "path": "templates/fragments/claude-draft-line.md",
+      "when": "!releases"
+    },
+    "workflow_release_label": {
+      "path": "templates/fragments/workflow-release-label.md",
+      "when": "releases"
+    },
+    "workflow_draft": {
+      "path": "templates/fragments/workflow-draft.md",
+      "when": "!releases"
+    },
+    "dod_release_items": {
+      "path": "templates/fragments/dod-release-items.md",
+      "when": "releases"
+    },
+    "pr_whats_new": {
+      "path": "templates/fragments/pr-whats-new.md",
+      "when": "releases"
+    },
+    "pr_release_checks": {
+      "path": "templates/fragments/pr-release-checks.md",
+      "when": "releases"
+    },
+    "security_supported_release": {
+      "path": "templates/fragments/security-supported-release.md",
+      "when": "releases"
+    },
+    "security_supported_branch": {
+      "path": "templates/fragments/security-supported-branch.md",
+      "when": "!releases"
+    },
+    "dependabot_labels_none": {
+      "path": "templates/fragments/dependabot-labels-none.yml",
+      "when": "releases"
+    },
+    "threat_release_boundary": {
+      "path": "templates/fragments/threat-release-boundary.md",
+      "when": "releases"
+    },
+    "threat_release_asset": {
+      "path": "templates/fragments/threat-release-asset.md",
+      "when": "releases"
+    },
+    "threat_release_threat": {
+      "path": "templates/fragments/threat-release-threat.md",
+      "when": "releases"
     }
   },
   "files": [
@@ -59,7 +129,8 @@
     },
     {
       "from": "templates/docs/versioning.md",
-      "to": "docs/versioning.md"
+      "to": "docs/versioning.md",
+      "when": "releases"
     },
     {
       "from": "templates/docs/coding-standards.md",
@@ -137,11 +208,13 @@
     },
     {
       "from": "templates/github/workflows/require-release-label.yml",
-      "to": ".github/workflows/require-release-label.yml"
+      "to": ".github/workflows/require-release-label.yml",
+      "when": "releases"
     },
     {
       "from": "templates/github/workflows/release.yml",
-      "to": ".github/workflows/release.yml"
+      "to": ".github/workflows/release.yml",
+      "when": "releases"
     },
     {
       "from": "templates/github/workflows/zizmor.yml",
@@ -175,19 +248,23 @@
     },
     {
       "from": "templates/github/scripts/plan-releases.mjs",
-      "to": ".github/scripts/plan-releases.mjs"
+      "to": ".github/scripts/plan-releases.mjs",
+      "when": "releases"
     },
     {
       "from": "templates/github/scripts/whats-new.mjs",
-      "to": ".github/scripts/whats-new.mjs"
+      "to": ".github/scripts/whats-new.mjs",
+      "when": "releases"
     },
     {
       "from": "templates/github/scripts/check-whats-new.mjs",
-      "to": ".github/scripts/check-whats-new.mjs"
+      "to": ".github/scripts/check-whats-new.mjs",
+      "when": "releases"
     },
     {
       "from": "templates/github/scripts/check-release-paths.mjs",
-      "to": ".github/scripts/check-release-paths.mjs"
+      "to": ".github/scripts/check-release-paths.mjs",
+      "when": "releases"
     },
     {
       "from": "templates/github/scripts/check-public-pages.mjs",
@@ -199,7 +276,8 @@
     },
     {
       "from": "templates/github/release-paths.json",
-      "to": ".github/release-paths.json"
+      "to": ".github/release-paths.json",
+      "when": "releases"
     },
     {
       "from": "templates/github/dependabot.yml",
@@ -231,7 +309,8 @@
     },
     {
       "from": "templates/bootstrap/ruleset-tags.json",
-      "to": ".bootstrap/github/ruleset-tags.json"
+      "to": ".bootstrap/github/ruleset-tags.json",
+      "when": "releases"
     },
     {
       "from": "templates/bootstrap/repo-settings.json",
@@ -245,7 +324,13 @@
     },
     {
       "from": "templates/bootstrap/labels.json",
-      "to": ".bootstrap/github/labels.json"
+      "to": ".bootstrap/github/labels.json",
+      "when": "releases"
+    },
+    {
+      "from": "templates/bootstrap/labels-none.json",
+      "to": ".bootstrap/github/labels.json",
+      "when": "!releases"
     },
     {
       "from": "templates/bootstrap/actions-permissions.json",
@@ -253,7 +338,10 @@
     }
   ],
   "requiredChecks": [
-    "check-label",
+    {
+      "context": "check-label",
+      "when": "releases"
+    },
     "check-public-pages"
   ],
   "releasePaths": {
@@ -280,7 +368,8 @@
   ],
   "secrets": [
     {
-      "name": "RELEASE_APP_PRIVATE_KEY"
+      "name": "RELEASE_APP_PRIVATE_KEY",
+      "when": "releases"
     },
     {
       "name": "PROJECT_STATUS_PAT",
@@ -293,7 +382,8 @@
   ],
   "apps": [
     {
-      "slug": "{repo}-release"
+      "slug": "{repo}-release",
+      "when": "releases"
     }
   ],
   "organisation": {

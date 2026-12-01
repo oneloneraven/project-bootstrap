@@ -37,5 +37,4 @@ what you find. Please:
 
 ## Supported versions
 
-Only the latest release (the most recent `vX.Y.Z` tag) is supported. Fixes
-are not backported.
+{{fragment_security_supported_release}}{{fragment_security_supported_branch}}

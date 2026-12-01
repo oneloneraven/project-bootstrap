@@ -49,7 +49,7 @@ A run can stop and resume: progress is kept in `.bootstrap/state.json`.
 
 | Module | What it adds |
 |---|---|
-| `core` (always) | Workflow, versioning and release labels, tag-based releases, coding standards, definition of done, privacy, record of processing, threat model, ADRs, incident runbooks, security policy, licence, Claude configuration, GitHub rulesets, board and security workflows |
+| `core` (always) | Workflow, versioning and release labels, tag-based releases (left out when the interview answer `releases` is false, for a core-only content repository such as a brand kit or private documentation), coding standards, definition of done, privacy, record of processing, threat model, ADRs, incident runbooks, security policy, licence, Claude configuration, GitHub rulesets, board and security workflows |
 | `js-toolchain` | Any JavaScript project: pnpm with supply-chain controls, Biome, `tsc` over JSDoc, Vitest |
 | `python-toolchain` | Any Python project, as the alternative to `js-toolchain` (one stack per repo): mise-pinned tools, uv with a lockfile, ruff, pytest, and a `mise run check` that is exactly what CI runs |
 | `android-toolchain` | A native Android app, as the alternative to the other stacks: Kotlin and Jetpack Compose, Gradle with a version catalog, Spotless (ktlint), detekt, Android Lint, Robolectric and Roborazzi tests, a `./gradlew check` that is exactly what CI runs, and signed release APKs attached to GitHub Releases |

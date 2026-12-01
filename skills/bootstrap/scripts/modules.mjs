@@ -54,3 +54,17 @@ export function maxSlugLength(modules) {
 export function mergePolicies(modules) {
   return modules.find(m => m.mergePolicies)?.mergePolicies ?? {};
 }
+
+export function rejectReleaselessConflicts(modules, answers) {
+  if (answers.releases !== false) return;
+  const needing = modules.filter(m => m.requiresReleases).map(m => m.name);
+  if (!needing.length) return;
+  throw new Error(
+    `releases is false, but ${needing.join(", ")} ${needing.length === 1 ? "releases or deploys" : "release or deploy"}, or label PRs for release. A repository with no releases is core-only: drop ${needing.length === 1 ? "that module" : "those modules"}, or answer releases true`,
+  );
+}
+
+export function allowedMergePolicies(modules, answers) {
+  const policies = mergePolicies(modules);
+  return Object.keys(policies).filter(name => answers.releases !== false || !policies[name].needsReleases);
+}

@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
+import { ANSWER_DEFAULTS } from "./answers.mjs";
 import { resolveModules } from "./modules.mjs";
 
 export const RECORD_VERSION = 1;
@@ -50,7 +51,7 @@ export function buildRecord(state, { modulesDir = MODULES_DIR, exceptions = [] }
   const manifests = resolveModules(state.modules, modulesDir);
   const named = new Set([...manifests.flatMap(conditionNames), "owner_org"]);
   named.delete("private");
-  const flags = Object.fromEntries([...named].sort().filter(key => typeof answers[key] === "boolean").map(key => [key, answers[key]]));
+  const flags = Object.fromEntries([...named].sort().filter(key => typeof answers[key] === "boolean" && answers[key] !== ANSWER_DEFAULTS[key]).map(key => [key, answers[key]]));
   const skipped = Object.fromEntries(Object.entries(state.skipped ?? {}).sort(([a], [b]) => a.localeCompare(b)));
   const checked = checkExceptions(exceptions);
   const secrets = privateValues(answers, manifests);

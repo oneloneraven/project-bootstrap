@@ -2,7 +2,9 @@
 
 Always selected. Stack-agnostic: the workflow, release machinery, standards,
 privacy and security docs, licence and Claude configuration every project
-gets.
+gets. A content repository (a brand kit, private documentation: nothing that
+is released or deployed) answers `releases` false and gets everything but the
+release machinery.
 
 ## 1. Depends on
 
@@ -11,7 +13,19 @@ Nothing.
 ## 2. Interview questions
 
 Core's questions are the project basics asked by the orchestrator: name,
-description, GitHub owner and visibility.
+description, GitHub owner and visibility. The one question in the manifest is
+`releases` (boolean, default true): does the repository release anything?
+Ask it with the module choice. Answer false only for a content repository that
+nothing consumes as a version.
+
+With `releases` false the repository is core only, because every other module
+releases, deploys or labels its PRs for release. `state.mjs save-answers` and
+the renderer refuse the combination and name the modules, and refuse the
+`claude-except-release` merge policy, which has nothing to ask about. The
+answer is recorded in `.bootstrap/record.json` (as `releases: false`; a record
+with no `releases` flag means true), so a re-render keeps it, and the
+conformance standard doesn't expect the release machinery from such a
+repository.
 
 ## 3. Files
 
@@ -38,6 +52,16 @@ description, GitHub owner and visibility.
 - `.claude/settings.json` (blocks edits while on `main`) and the
   `engineering-standards` skill.
 - `.github/`: see section 4.
+- With `releases` false, core leaves out `.github/workflows/release.yml`,
+  `.github/workflows/require-release-label.yml`, `.github/release-paths.json`,
+  `.github/scripts/plan-releases.mjs`, `whats-new.mjs`, `check-whats-new.mjs`
+  and `check-release-paths.mjs`, `docs/versioning.md` and
+  `.bootstrap/github/ruleset-tags.json`. `labels.json` is an empty list, and
+  the release wording is dropped from `CLAUDE.md`, `docs/workflow.md`, the
+  definition of done, the PR template (its "What's new" section and two
+  checklist items), `SECURITY.md`, Dependabot's labels and the staged threat
+  model. Board sync, the issue templates, the security workflows and
+  everything else stay. The only required check is `check-public-pages`.
 
 ## 4. GitHub configuration
 
@@ -51,12 +75,14 @@ the security features a private repo can't use).
    `gh api -X PUT repos/$R/private-vulnerability-reporting`.
 3. Labels: for each entry in `.bootstrap/github/labels.json`,
    `gh label create "<name>" --repo $R --color <color> --description "<description>"`.
+   With `releases` false the file is an empty list: there is nothing to
+   create, so record the step done.
 4. Ruleset (when the recorded `github_plan` is `free` on a private repo,
    skip it as the plan said and record it with `state.mjs skip`):
    `gh api -X POST repos/$R/rulesets --input .bootstrap/github/ruleset.json`.
    The release-tag ruleset (`.bootstrap/github/ruleset-tags.json`) is created
    later, in `core:1`, because it names the release App as its one bypass and
-   the App doesn't exist yet.
+   the App doesn't exist yet. With `releases` false there is no tag ruleset.
 5. Board, copied from the private `Project template` project on `<owner>`
    (for an organisation owner, the organisation's own template):
    1. Look for an existing project titled `<name>`
@@ -138,7 +164,7 @@ after this step goes into the vault by hand, in another vault PR.
 
 Verify: `gh api repos/$R/rulesets` lists `default-branch-protection` as
 `active` (unless skipped; the tag ruleset is checked in `core:1`); `gh label list --repo $R` shows the four release
-labels; `gh variable list --repo $R` shows the four project variables;
+labels (none when `releases` is false); `gh variable list --repo $R` shows the four project variables;
 `gh api repos/$R/actions/permissions/workflow` matches
 `.bootstrap/github/actions-permissions.json`;
 `gh pr view <vault_pr> --json files --jq '.files[].path'` lists every file
@@ -147,6 +173,11 @@ under `.bootstrap/vault/`, under `<slug>/` (unless skipped).
 ## 5. Manual steps
 
 ### core:1 Create the release GitHub App
+
+**Skip this step when `releases` is false.** Don't list it in the plan or
+walk the user through it, and don't mark it done: record it with
+`node scripts/state.mjs skip <dir> manual:core:1 "no releases"`. There is no
+release workflow to tag, so there is no App to create and no tag ruleset.
 
 **Why:** a tag pushed with the default workflow token doesn't trigger other
 workflows, so releases (and deploys) would never fire.

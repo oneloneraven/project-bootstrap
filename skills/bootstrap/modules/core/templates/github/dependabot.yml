@@ -4,9 +4,7 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    labels:
-      - "release: none"
-    cooldown:
+{{fragment_dependabot_labels_none}}    cooldown:
       default-days: 3
     groups:
       minor-and-patch:

@@ -1,6 +1,7 @@
 {
   "name": "python-toolchain",
   "dependsOn": [],
+  "requiresReleases": true,
   "conflictsWith": [
     "js-toolchain"
   ],

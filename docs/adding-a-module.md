@@ -10,7 +10,7 @@ manual steps follow [manual-step-format.md](../skills/bootstrap/reference/manual
    `usedFor`, `maintainer`, `listed` (`Y` or `N`), `decision` and `screenedOn`
    (`YYYY-MM-DD`, the day it was screened); the render fails without them.
    Core renders the rows into the project's `docs/dependency-register.md`.
-3. **Write `manifest.json`**: `dependsOn`, `conflictsWith` (for a stack that excludes another), `questions`, `files` (mark
+3. **Write `manifest.json`**: `dependsOn`, `conflictsWith` (for a stack that excludes another), `requiresReleases` (`true` unless the module works in a repository that never releases, which only core does today), `questions`, `files` (mark
    application files `"stage": "app"` so they ship in the first PR),
    `merge: true` to extend another module's JSON (such as `package.json`),
    `"vault": true` on every ADR, spec, plan, runbook, playbook, threat model,
