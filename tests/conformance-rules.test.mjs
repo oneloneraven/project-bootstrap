@@ -55,3 +55,10 @@ test("every path a check expects is one core writes", () => {
   const workflow = rules.checks.find(check => check.kind === "workflow-healthy");
   assert.ok(coreFiles.has(`.github/workflows/${workflow.workflow}`));
 });
+
+test("Engage's rules carry the same release conditions as the standard", () => {
+  const standard = JSON.parse(readFileSync(new URL("../conformance/standard.json", import.meta.url), "utf8"));
+  assert.deepEqual(rules.flagDefaults, standard.flagDefaults);
+  const gate = rules.checks.find(check => check.id === "release-gate");
+  assert.equal(gate.when, "releases");
+});

@@ -1,5 +1,8 @@
 {
   "version": 1,
+  "flagDefaults": {
+    "releases": true
+  },
   "checks": [
     {
       "id": "bootstrap-record",
@@ -85,7 +88,8 @@
       "kind": "engage-protection-rule",
       "modules": [
         "core"
-      ]
+      ],
+      "when": "releases"
     },
     {
       "id": "no-cloudflare-secret",
