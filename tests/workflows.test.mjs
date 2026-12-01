@@ -59,7 +59,7 @@ test("releases only come from PRs merged into main", () => {
   assert.match(read(renders.core, ".github/workflows/release.yml"), /types: \[closed\]\n\s+branches: \[main\]/);
 });
 
-const releaseLabelsByEcosystem = { "github-actions": "release: none", npm: "release: patch", uv: "release: patch", gradle: "release: patch" };
+const releaseLabelsByEcosystem = { "github-actions": "release: none", npm: "release: patch", uv: "release: patch", gradle: "release: patch", opentofu: "release: patch" };
 
 function dependabotUpdates(text) {
   return text
@@ -67,6 +67,7 @@ function dependabotUpdates(text) {
     .slice(1)
     .map(block => ({
       ecosystem: block.match(/^package-ecosystem: "([^"]+)"/)[1],
+      directory: block.match(/^ {4}directory: "([^"]+)"/m)?.[1],
       labels: [...(block.match(/^ {4}labels:\n((?: {6}- .*\n)+)/m)?.[1] ?? "").matchAll(/- "([^"]+)"/g)].map(m => m[1]),
     }));
 }
@@ -81,6 +82,25 @@ test("every dependabot update carries exactly the release label for its ecosyste
       assert.ok(expected, `${name}: no expected label for ${ecosystem}`);
       assert.deepEqual(labels.filter(label => label.startsWith("release:")), [expected], `${name} ${ecosystem}`);
     }
+  }
+});
+
+test("dependabot bumps OpenTofu providers in /infra only where a stack has infra", () => {
+  const tofu = updates => updates.filter(update => update.ecosystem === "opentofu");
+  assert.deepEqual(
+    tofu(dependabotUpdates(read(renders.cfBeta, ".github/dependabot.yml"))).map(update => update.directory),
+    ["/infra"],
+  );
+  for (const name of ["core", "js", "web", "python", "android"]) {
+    assert.deepEqual(tofu(dependabotUpdates(read(renders[name], ".github/dependabot.yml"))), [], name);
+  }
+});
+
+test("a rendered dependabot.yml has no blank lines at its end and none doubled", () => {
+  for (const name of ["core", "js", "cfBeta"]) {
+    const text = read(renders[name], ".github/dependabot.yml");
+    assert.match(text, /[^\n]\n$/, name);
+    assert.doesNotMatch(text, /\n\n\n/, name);
   }
 });
 

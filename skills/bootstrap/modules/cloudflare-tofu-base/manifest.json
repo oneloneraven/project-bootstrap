@@ -11,6 +11,13 @@
     "zone_preflight_step": "templates/fragments/zone-preflight-step.yml"
   },
   "overrides": [],
+  "dependabot": [
+    {
+      "ecosystem": "opentofu",
+      "directory": "/infra",
+      "label": "release: patch"
+    }
+  ],
   "files": [
     {
       "from": "templates/scripts/bootstrap-state.mjs",
