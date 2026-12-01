@@ -22,3 +22,9 @@ export function scriptNames(ctx, envs) {
   const base = config.name ?? ctx.slug;
   return Object.fromEntries(envs.map(env => [env, config.env?.[env]?.name ?? `${base}-${env}`]));
 }
+
+// The environments whose wrangler config serves workers.dev and preview URLs; Cloudflare keeps both off until asked.
+export function previewUrlEnvs(ctx, envs) {
+  const config = wranglerConfig(ctx.dir);
+  return envs.filter(env => config.env?.[env]?.workers_dev === true && config.env?.[env]?.preview_urls === true);
+}

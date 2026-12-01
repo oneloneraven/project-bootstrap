@@ -8,7 +8,7 @@ import { buildPolicies, resolvePermissions, withBootstrapToken, WORKER_SCOPE } f
 import { loadContext, readRenderedJson } from "./secrets/context.mjs";
 import { realDeps } from "./secrets/deps.mjs";
 import { checkFlagId, resolveAccountId, resolveConfigDir, resolveZoneId } from "./secrets/ids.mjs";
-import { scriptNames } from "./secrets/workers.mjs";
+import { previewUrlEnvs, scriptNames } from "./secrets/workers.mjs";
 
 const PULL_REQUEST = "refs/pull/*/merge";
 const MAIN = "refs/heads/main";
@@ -102,6 +102,10 @@ async function resolveLive(ctx, tokens, deps, options) {
     for (const env of envs.filter(name => !tags[name])) {
       tags[env] = (await client.putForm(`/accounts/${accountId}/workers/scripts/${encodeURIComponent(names[env])}`, stubWorker())).tag;
       deps.log(`Created ${names[env]} as an inert stub (no routes or bindings; it answers 404) so its tag resolves. Its first deploy replaces it and keeps the tag.`);
+    }
+    for (const env of previewUrlEnvs(ctx, envs)) {
+      await client.post(`/accounts/${accountId}/workers/scripts/${encodeURIComponent(names[env])}/subdomain`, { enabled: true, previews_enabled: true });
+      deps.log(`Turned on workers.dev and preview URLs for ${names[env]}, so pull request previews get a URL.`);
     }
     const wanted = [...new Set(tokens.flatMap(token => token.permissions))];
     const resolved = await resolvePermissions(client, accountId, wanted);

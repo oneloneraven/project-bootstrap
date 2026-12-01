@@ -9,4 +9,3 @@
    with `dig +short DS {{zone_name}}`. Until then, plans show the DNSSEC
    status as `pending -> active`. That's expected, and it clears once the
    registry has the record.
-6. In the dashboard, check the Worker's Preview URLs setting is on.

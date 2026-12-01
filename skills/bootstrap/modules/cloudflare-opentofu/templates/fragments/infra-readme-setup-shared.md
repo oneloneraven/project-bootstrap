@@ -6,4 +6,3 @@
    prints them.
 3. Run "Bootstrap OpenTofu state bucket".
 4. Run "Infra" (dispatch it, or merge a change under `infra/`).
-5. In the dashboard, check the Worker's Preview URLs setting is on.

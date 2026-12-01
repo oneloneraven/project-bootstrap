@@ -319,14 +319,16 @@ refuses everyone while it isn't set.
 **Verify (Claude runs):** `pnpm exec wrangler secret list --env production`.
 **Expected:** `OWNER_EMAIL` is listed.
 
-### cloudflare-opentofu:5 Check Worker preview URLs (after the first PR)
+### cloudflare-opentofu:5 Confirm Worker preview URLs (after the first PR)
 
-**Why:** Cloudflare made preview URLs opt-in, and PR previews need them.
+**Why:** Cloudflare keeps preview URLs off until asked, and PR previews need
+them. The tokens step's `coraxia-policy.mjs --resolve` turns on workers.dev
+and preview URLs for every Worker whose wrangler environment sets
+`workers_dev` and `preview_urls`, whether it created the Worker or it
+already existed, so there's nothing to do in the dashboard. Re-running it
+repairs an older project.
 
-**Do:** after the first preview run, Workers & Pages → `<slug>-preview` →
-Settings → Domains & Routes: Preview URLs enabled.
-
-**Verify:** the PR's preview comment URL answers
+**Verify (Claude runs):** the PR's preview comment URL answers
 `curl -s <url>/api/health` with `"ok":true`.
 
 ### cloudflare-opentofu:6 Add the Turnstile widget to the identity stack
