@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   bumpOf,
   nextVersion,
@@ -188,6 +189,19 @@ test("placeholders are found and real changes are not", () => {
 });
 
 const pr = (labels, text) => ({ labels: labels.map(name => ({ name })), body: text });
+
+test("Dependabot's releasing PRs pass without a What's new heading, and nobody else's do", () => {
+  const dependabot = { login: "app/dependabot", is_bot: true };
+  assert.equal(checkWhatsNew({ ...pr(["release: patch"], "Bumps the minor-and-patch group."), author: dependabot }).ok, true);
+  assert.equal(checkWhatsNew({ ...pr(["release: patch"], "Closes #1"), author: { login: "app/dependabot", is_bot: false } }).ok, false);
+  assert.equal(checkWhatsNew({ ...pr(["release: patch"], "Closes #1"), author: { login: "app/renovate", is_bot: true } }).ok, false);
+  assert.equal(checkWhatsNew({ ...pr(["release: patch"], "Closes #1"), author: { login: "someone", is_bot: false } }).ok, false);
+});
+
+test("the label check passes the PR's author to the What's new check", () => {
+  const workflow = readFileSync(new URL("../skills/bootstrap/modules/core/templates/github/workflows/require-release-label.yml", import.meta.url), "utf8");
+  assert.match(workflow, /--json body,labels,author\)/);
+});
 
 test("a releasing PR needs the What's new heading, and release: none doesn't", () => {
   for (const label of ["major", "minor", "patch"]) {
