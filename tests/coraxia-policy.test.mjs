@@ -121,6 +121,7 @@ const groupsFor = dir =>
 function resolving({ scripts = [], groups } = {}) {
   const log = [];
   const uploads = [];
+  const subdomains = {};
   const d = deps({
     prompt: async (question, options) => {
       assert.equal(options?.hidden, true);
@@ -138,11 +139,13 @@ function resolving({ scripts = [], groups } = {}) {
         uploads.push({ name: upload[1], metadata, source });
         return { ok: true, status: 200, json: async () => ({ success: true, errors: [], result: { id: upload[1], tag: `new-${upload[1]}`.padEnd(32, "0") } }) };
       }
+      const subdomain = method === "POST" && path.match(/\/workers\/scripts\/([^/]+)\/subdomain$/);
+      if (subdomain) subdomains[subdomain[1]] = JSON.parse(init.body);
       const result = path.endsWith("/tokens/verify") ? { id: "self" } : path.endsWith("/permission_groups") ? groups : path.endsWith("/workers/scripts") ? scripts : {};
       return { ok: true, status: 200, json: async () => ({ success: true, errors: [], result }) };
     },
   });
-  return { d, log, uploads };
+  return { d, log, uploads, subdomains };
 }
 
 test("with --resolve it reads permission groups and Worker tags, creates nothing when the Workers exist, and deletes the one-off token", async () => {
@@ -150,7 +153,7 @@ test("with --resolve it reads permission groups and Worker tags, creates nothing
   const scripts = ["preview", "production"].map(env => ({ id: `sample-project-${env}`, tag: `tag-of-${env}`.padEnd(32, "0") }));
   const { d, log } = resolving({ scripts, groups: groupsFor(dir) });
   assert.equal(await run([dir, "--resolve", "--account-id", ACCOUNT, "--zone-id", ZONE], d), 0);
-  assert.ok(log.every(call => /^(GET|DELETE) /.test(call)), log.join("\n"));
+  assert.ok(log.every(call => /^(GET|DELETE) /.test(call) || /^POST .*\/workers\/scripts\/[^/]+\/subdomain$/.test(call)), log.join("\n"));
   assert.ok(log.includes("DELETE /accounts/" + ACCOUNT + "/tokens/self"));
   const entries = JSON.parse(output(d))["sample-owner/sample-project"];
   assert.doesNotMatch(output(d), /PLACEHOLDER/);
@@ -176,6 +179,16 @@ test("a Worker that doesn't exist yet is created as an inert stub, so its tag re
   assert.match(output(d), new RegExp(`${WORKER_SCOPE.replaceAll(".", "\\.")}\\.new-sample-project-production`));
   assert.ok(d.logs.some(line => /Created sample-project-production as an inert stub/.test(line)));
   assert.ok(log.includes("DELETE /accounts/" + ACCOUNT + "/tokens/self"));
+});
+
+test("the preview Worker gets workers.dev and preview URLs turned on, whether it was just created or already existed", async () => {
+  for (const scripts of [[], [{ id: "sample-project-preview", tag: "tag-of-preview".padEnd(32, "0") }]]) {
+    const dir = project(["cloudflare-opentofu"], { ...cf, beta: false });
+    const { d, subdomains } = resolving({ scripts, groups: groupsFor(dir) });
+    assert.equal(await run([dir, "--resolve", "--account-id", ACCOUNT, "--zone-id", ZONE], d), 0);
+    assert.deepEqual(subdomains, { "sample-project-preview": { enabled: true, previews_enabled: true } });
+    assert.ok(d.logs.some(line => /Turned on workers\.dev and preview URLs for sample-project-preview/.test(line)));
+  }
 });
 
 test("a permission that resolves to no group stops the run before anything is printed", async () => {
