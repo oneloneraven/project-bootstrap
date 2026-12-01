@@ -4,6 +4,7 @@
     "core",
     "cloudflare-tofu-base"
   ],
+  "requiresReleases": true,
   "conflictsWith": [
     "cloudflare-opentofu",
     "cloudflare-identity"

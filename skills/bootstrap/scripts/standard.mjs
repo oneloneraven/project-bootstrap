@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ANSWER_DEFAULTS } from "./answers.mjs";
 import { generateRequiredChecks } from "./conformance-rules.mjs";
 
 export const STANDARD_VERSION = 2;
@@ -32,7 +33,7 @@ const CONFORMANCE_CHECKS = [
   },
   { id: "dependabot", title: "Dependabot", kind: "dependabot", modules: ["core"], paths: [".github/dependabot.yml"] },
   { id: "board-sync", title: "Board sync", kind: "workflow-healthy", modules: ["core"], workflow: "project-status-sync.yml", step: "github:core:5" },
-  { id: "release-gate", title: "Engage release gate", kind: "engage-protection-rule", modules: ["core"] },
+  { id: "release-gate", title: "Engage release gate", kind: "engage-protection-rule", modules: ["core"], when: "releases" },
   {
     id: "no-cloudflare-secret",
     title: "No long-lived Cloudflare secret",
@@ -51,7 +52,7 @@ const CONFORMANCE_CHECKS = [
 
 const SECURITY_CHECKS = [
   { id: "ruleset-enforced", title: "Default branch ruleset enforced", kind: "ruleset-enforced", ruleset: "default-branch-protection", notExpected: { visibility: "private", plans: ["free"] } },
-  { id: "tag-ruleset-enforced", title: "Release tag ruleset enforced", kind: "tag-ruleset-enforced", ruleset: "release-tag-protection", notExpected: { visibility: "private", plans: ["free"] } },
+  { id: "tag-ruleset-enforced", title: "Release tag ruleset enforced", kind: "tag-ruleset-enforced", ruleset: "release-tag-protection", when: "releases", notExpected: { visibility: "private", plans: ["free"] } },
   { id: "visibility", title: "Visibility", kind: "visibility" },
   { id: "collaborators", title: "Owners only", kind: "collaborators-owners-only" },
   { id: "deploy-keys", title: "Deploy keys", kind: "deploy-keys-none" },
@@ -102,6 +103,7 @@ export function generateStandard(modulesDir = MODULES_DIR) {
   const core = manifests.find(m => m.name === "core");
   return {
     version: STANDARD_VERSION,
+    flagDefaults: ANSWER_DEFAULTS,
     checks: [...CONFORMANCE_CHECKS, ...SECURITY_CHECKS],
     requiredChecks: generateRequiredChecks(modulesDir),
     expected: {
@@ -110,7 +112,7 @@ export function generateStandard(modulesDir = MODULES_DIR) {
       settings,
       securityFeatures: { public: [...enabledFeatures(settings.public), "private_vulnerability_reporting"], private: enabledFeatures(settings.private) },
       actionsPermissions: readJson(join(templates, "actions-permissions.json")),
-      labels: readJson(join(templates, "labels.json")),
+      labels: readJson(join(templates, "labels.json")).map(label => ({ ...label, when: "releases" })),
       environments: byModule(manifests, "environments"),
       secrets: byModule(manifests, "secrets"),
       apps: byModule(manifests, "apps"),

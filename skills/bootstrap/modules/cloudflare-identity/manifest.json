@@ -4,6 +4,7 @@
     "core",
     "cloudflare-tofu-base"
   ],
+  "requiresReleases": true,
   "maxSlugLength": 40,
   "questions": [],
   "overrides": [],

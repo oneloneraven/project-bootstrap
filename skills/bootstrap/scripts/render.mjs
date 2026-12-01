@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { validateAnswers } from "./answers.mjs";
 import { CORAXIA_ACTION_SHA, CORAXIA_ACTION_VERSION } from "./coraxia.mjs";
-import { maxSlugLength, mergePolicies, resolveModules } from "./modules.mjs";
+import { maxSlugLength, mergePolicies, rejectReleaselessConflicts, resolveModules } from "./modules.mjs";
 import { loadState, saveRun } from "./state.mjs";
 import { describeDropped, droppedPermissions } from "./token-permissions.mjs";
 
@@ -106,10 +106,13 @@ function deepMerge(base, extra) {
   return merged;
 }
 
-function mergePolicyKeys(modules, policy) {
+function mergePolicyKeys(modules, answers) {
+  const policy = answers.merge_policy;
   const policies = mergePolicies(modules);
   if (!Object.hasOwn(policies, policy ?? "")) return {};
-  return { merge_rule: policies[policy].rule.join("\n"), merge_index: policies[policy].index };
+  if (answers.releases === false && policies[policy].needsReleases) throw new Error(`merge_policy ${policy} asks before a release, and releases is false`);
+  const { rule, index } = answers.releases === false ? (policies[policy].withoutReleases ?? policies[policy]) : policies[policy];
+  return { merge_rule: rule.join("\n"), merge_index: index };
 }
 
 function deriveKeys(modules, answers, modulesDir) {
@@ -141,7 +144,7 @@ function deriveKeys(modules, answers, modulesDir) {
       noneForbidden: [...new Set(modules.flatMap(m => m.releasePaths?.noneForbidden ?? []))],
     }),
     ...moduleFlags(modules),
-    ...mergePolicyKeys(modules, answers.merge_policy),
+    ...mergePolicyKeys(modules, answers),
     ...(answers.zone_name && servedFrom(answers)),
     ...(answers.owner && { repo_url: `https://github.com/${answers.owner}/${answers.slug}`, vault_repo: `${answers.owner}-vault` }),
   };
@@ -212,6 +215,7 @@ function withFragments(modules, modulesDir, base) {
 }
 
 export function render({ modules, answers, modulesDir, destDir, dryRun = false, stage, bootstrapOnly = false }) {
+  rejectReleaselessConflicts(modules, answers);
   const base = { ...answers, ...deriveKeys(modules, answers, modulesDir) };
   const values = withFragments(modules, modulesDir, base);
   const root = resolve(destDir);

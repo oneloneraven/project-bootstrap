@@ -3,6 +3,7 @@
   "dependsOn": [
     "js-toolchain"
   ],
+  "requiresReleases": true,
   "questions": [],
   "overrides": [
     ".github/workflows/test.yml"

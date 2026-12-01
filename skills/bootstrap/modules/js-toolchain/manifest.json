@@ -1,6 +1,7 @@
 {
   "name": "js-toolchain",
   "dependsOn": [],
+  "requiresReleases": true,
   "questions": [],
   "overrides": [
     ".github/dependabot.yml"

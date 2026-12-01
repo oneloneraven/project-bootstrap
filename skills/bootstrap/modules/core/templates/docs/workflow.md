@@ -51,9 +51,7 @@ Name a branch by what the change does for users, with the issue number:
 ## Pull requests
 
 - One focused PR per coherent piece of work. Group only small, related changes.
-- Open as a draft with the release label set at creation
-  (`gh pr create --draft --label "release: patch"`), then mark it ready. The
-  label check skips drafts, so it first runs with the label in place.
+{{fragment_workflow_release_label}}{{fragment_workflow_draft}}
 - The PR body says what changed, the judgement calls made and why, and how
   it was verified. It is not a restatement of the diff.
 - Merges are squash only. The branch is deleted on merge.

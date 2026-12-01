@@ -1,6 +1,7 @@
 {
   "name": "android-toolchain",
   "dependsOn": [],
+  "requiresReleases": true,
   "conflictsWith": [
     "js-toolchain",
     "python-toolchain",

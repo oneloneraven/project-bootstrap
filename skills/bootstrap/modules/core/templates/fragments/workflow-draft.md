@@ -1,0 +1,1 @@
+- Open as a draft, then mark it ready.

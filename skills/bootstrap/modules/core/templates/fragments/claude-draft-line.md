@@ -1,0 +1,1 @@
+- Open every PR as a draft, then mark it ready: [workflow](docs/workflow.md#pull-requests).

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pluginVersion } from "./plugin-version.mjs";
 import { validateAnswers } from "./answers.mjs";
-import { maxSlugLength, mergePolicies, resolveModules } from "./modules.mjs";
+import { allowedMergePolicies, maxSlugLength, mergePolicies, rejectReleaselessConflicts, resolveModules } from "./modules.mjs";
 import { MODULES_DIR, writeRecord } from "./record.mjs";
 
 const EMPTY = { steps: {}, answers: null, modules: [], ids: {}, skipped: {} };
@@ -62,6 +62,7 @@ function checkQuestions(input, manifests) {
     throw new Error(`github_plan must be one of ${GITHUB_PLANS.join(", ")} for a private repository`);
   }
   if (!OWNER_TYPES.includes(input.owner_type)) throw new Error(`owner_type must be one of ${OWNER_TYPES.join(", ")}`);
+  rejectReleaselessConflicts(manifests, input);
   for (const { key, type, when, unless, default: fallback } of manifests.flatMap(m => m.questions ?? [])) {
     if (when && !input[when]) continue;
     if (unless && input[unless]) continue;
@@ -79,9 +80,11 @@ function checkQuestions(input, manifests) {
       throw new Error(`${key} must be a lower-case reverse domain such as org.example.app, with no Java or Kotlin keyword as a segment`);
     }
   }
-  const policies = mergePolicies(manifests);
-  if (!Object.hasOwn(policies, input.merge_policy ?? "")) {
-    throw new Error(`merge_policy must be one of ${Object.keys(policies).join(", ")}`);
+  const policies = allowedMergePolicies(manifests, input);
+  if (!policies.includes(input.merge_policy ?? "")) {
+    const refused = input.releases === false && Object.hasOwn(mergePolicies(manifests), input.merge_policy ?? "");
+    if (refused) throw new Error(`merge_policy ${input.merge_policy} asks before a release, and releases is false: choose one of ${policies.join(", ")}`);
+    throw new Error(`merge_policy must be one of ${policies.join(", ")}`);
   }
 }
 

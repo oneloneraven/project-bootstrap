@@ -7,6 +7,8 @@ function pythonPackage(slug) {
   return PYTHON_KEYWORDS.has(identifier) ? `${identifier}_` : identifier;
 }
 
+export const ANSWER_DEFAULTS = { releases: true };
+
 const DEFAULT_LICENSOR = "One Lone Raven (https://github.com/oneloneraven)";
 
 function escapeHtml(text) {
@@ -39,6 +41,7 @@ export function validateAnswers(input, { maxSlugLength: limit = 63 } = {}) {
   const answers = {
     licensor: DEFAULT_LICENSOR,
     ...input,
+    releases: input.releases ?? ANSWER_DEFAULTS.releases,
     name,
     slug,
     private: input.visibility === "private",

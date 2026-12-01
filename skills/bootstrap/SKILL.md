@@ -151,6 +151,16 @@ needs is missing.
      baseline of one zone shared by several apps, with no Worker; it needs
      none of the app modules and rules out `cloudflare-opentofu` and
      `cloudflare-identity`);
+   - whether the repository releases anything (`releases`, default yes).
+     Ask it before the modules. Answer no only for a content repository: a
+     brand kit, private documentation, anything nothing consumes as a
+     version and nothing deploys. It then gets no release workflow, release
+     labels, `release-paths.json`, `docs/versioning.md`, release App or
+     release-tag ruleset, and `check-label` isn't required; board sync, the
+     issue templates and the rest of core stay. A content repository is core
+     only: every other module releases, deploys or labels its PRs for
+     release, so don't offer one with `releases: false` (`state.mjs
+     save-answers` refuses it, naming the modules);
    - each selected module's questions from its MODULE.md.
    - after the module questions, `merge_policy`: who merges a PR, and when.
      Explain that a merge to `main` that carries a release label cuts a
@@ -165,6 +175,9 @@ needs is missing.
      `beta: false` → `claude-except-release` (a release deploys straight to
      production); otherwise `claude`, unless the user says the project's
      releases reach anyone but the maintainer, then `claude-except-release`.
+     With `releases` false offer only `claude` and `maintainer`, and
+     recommend `claude`: no PR cuts a release, so `claude-except-release` is
+     refused.
 
    Write the answers to a temporary JSON file and run
    `node scripts/state.mjs save-answers <dir> <file> <modules>`. It
@@ -240,7 +253,9 @@ needs is missing.
    order, one step id per numbered item (`github:<module>:<n>`). Then
    `github:core:vault` last, which moves the staged private docs
    (`.bootstrap/vault/`) into the owner's vault in one PR.
-9. **Manual steps** (`manual:<module>:<n>`): each one in turn. Give the
+9. **Manual steps** (`manual:<module>:<n>`): each one in turn. With
+   `releases` false, skip `manual:core:1` (the release App) as core's
+   MODULE.md says, and leave it out of the plan. Give the
    instruction, wait for "done", run its verification, and only then mark it
    done. A step marked "after the first PR" waits for phase 10: in the step
    list you pass to `state.mjs next`, put its id after `first-pr-merged`.
@@ -279,7 +294,8 @@ needs is missing.
     Leave `.bootstrap/` in place: everything in it but `record.json` is
     gitignored. If `git status` shows `.bootstrap/record.json` changed since
     the last merge (a later skip changes it), open an issue for it, commit it
-    on `chore/<issue>-bootstrap-record` and open a PR with `release: none`.
+    on `chore/<issue>-bootstrap-record` and open a PR with `release: none` (no
+    label when `releases` is false).
 
 ## When something fails
 

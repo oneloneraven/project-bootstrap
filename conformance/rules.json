@@ -126,7 +126,10 @@
     "cloudflare-tofu-base": [],
     "cloudflare-zone": [],
     "core": [
-      "check-label",
+      {
+        "context": "check-label",
+        "when": "releases"
+      },
       "check-public-pages"
     ],
     "js-toolchain": [

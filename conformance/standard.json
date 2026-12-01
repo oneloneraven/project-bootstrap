@@ -108,7 +108,8 @@
       "modules": [
         "core"
       ],
-      "title": "Engage release gate"
+      "title": "Engage release gate",
+      "when": "releases"
     },
     {
       "group": "conformance",
@@ -171,7 +172,8 @@
       },
       "ruleset": "release-tag-protection",
       "scope": "repository",
-      "title": "Release tag ruleset enforced"
+      "title": "Release tag ruleset enforced",
+      "when": "releases"
     },
     {
       "group": "security",
@@ -294,7 +296,8 @@
     "apps": {
       "core": [
         {
-          "slug": "{repo}-release"
+          "slug": "{repo}-release",
+          "when": "releases"
         }
       ]
     },
@@ -347,22 +350,26 @@
       {
         "color": "b60205",
         "description": "Breaking change: next release bumps the major version",
-        "name": "release: major"
+        "name": "release: major",
+        "when": "releases"
       },
       {
         "color": "0e8a16",
         "description": "New capability: next release bumps the minor version",
-        "name": "release: minor"
+        "name": "release: minor",
+        "when": "releases"
       },
       {
         "color": "1d76db",
         "description": "Fix or polish: next release bumps the patch version",
-        "name": "release: patch"
+        "name": "release: patch",
+        "when": "releases"
       },
       {
         "color": "cccccc",
         "description": "Never reaches users: no release",
-        "name": "release: none"
+        "name": "release: none",
+        "when": "releases"
       }
     ],
     "ruleset": {
@@ -481,7 +488,8 @@
       ],
       "core": [
         {
-          "name": "RELEASE_APP_PRIVATE_KEY"
+          "name": "RELEASE_APP_PRIVATE_KEY",
+          "when": "releases"
         },
         {
           "name": "PROJECT_STATUS_PAT",
@@ -571,6 +579,9 @@
       "target": "tag"
     }
   },
+  "flagDefaults": {
+    "releases": true
+  },
   "organisation": {
     "apps": [
       {
@@ -598,7 +609,10 @@
     "cloudflare-tofu-base": [],
     "cloudflare-zone": [],
     "core": [
-      "check-label",
+      {
+        "context": "check-label",
+        "when": "releases"
+      },
       "check-public-pages"
     ],
     "js-toolchain": [

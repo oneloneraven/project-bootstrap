@@ -1,0 +1,2 @@
+- [ ] Labelled: correct release label
+- [ ] Announced: "What's new" filled in if users will notice the change, empty if not
