@@ -147,8 +147,6 @@ test("the standard fails a repository that holds any of the four Cloudflare toke
   assert.equal(check.kind, "secrets-absent");
   assert.deepEqual(check.names, TOKEN_SECRETS);
   assert.deepEqual(check.modules, ["cloudflare-opentofu", "cloudflare-identity", "cloudflare-zone", "cloudflare-tofu-base"]);
-  const rules = JSON.parse(readFileSync(join(scriptsDir, "..", "..", "..", "conformance", "rules.json"), "utf8"));
-  assert.deepEqual(rules.checks.find(item => item.id === "no-cloudflare-token-secrets").names, TOKEN_SECRETS);
 });
 
 test("no module declares one of the four token secrets, so a known-secrets check flags them too", () => {

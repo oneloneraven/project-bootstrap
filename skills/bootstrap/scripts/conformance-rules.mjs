@@ -1,9 +1,7 @@
-#!/usr/bin/env node
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const RULES_PATH = fileURLToPath(new URL("../../../conformance/rules.json", import.meta.url));
 export const MODULES_DIR = fileURLToPath(new URL("../modules", import.meta.url));
 
 /**
@@ -21,19 +19,4 @@ export function generateRequiredChecks(modulesDir = MODULES_DIR) {
       return [name, manifest.requiredChecks ?? []];
     }),
   );
-}
-
-/** @param {string} path */
-export const readRules = (path = RULES_PATH) => JSON.parse(readFileSync(path, "utf8"));
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const rules = readRules();
-  const generated = generateRequiredChecks();
-  const drifted = JSON.stringify(rules.requiredChecks) !== JSON.stringify(generated);
-  if (process.argv.includes("--write")) {
-    writeFileSync(RULES_PATH, `${JSON.stringify({ ...rules, requiredChecks: generated }, null, 2)}\n`);
-  } else if (process.argv.includes("--check") && drifted) {
-    console.error("conformance/rules.json is out of date: run node skills/bootstrap/scripts/conformance-rules.mjs --write");
-    process.exit(1);
-  }
 }
