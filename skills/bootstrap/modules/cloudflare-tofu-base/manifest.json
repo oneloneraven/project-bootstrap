@@ -8,7 +8,75 @@
     "opentofu_version": "templates/fragments/readme-opentofu-version.md",
     "caa_records": "templates/fragments/caa-records.tf",
     "adopting_existing_zone": "templates/fragments/readme-adopting-existing-zone.md",
-    "zone_preflight_step": "templates/fragments/zone-preflight-step.yml"
+    "zone_preflight_step": "templates/fragments/zone-preflight-step.yml",
+    "app_zone_variable": {
+      "path": "templates/fragments/app-zone-variable.tf",
+      "when": "module:cloudflare-opentofu"
+    },
+    "app_dnssec_output": {
+      "path": "templates/fragments/app-dnssec-output.tf",
+      "when": "module:cloudflare-opentofu&!zone_shared"
+    },
+    "identity_tf_vars": {
+      "path": "templates/fragments/identity-tf-vars.yml",
+      "when": "module:cloudflare-identity"
+    },
+    "identity_token_read": {
+      "path": "templates/fragments/identity-token-read.json",
+      "when": "module:cloudflare-identity"
+    },
+    "identity_token_write": {
+      "path": "templates/fragments/identity-token-write.json",
+      "when": "module:cloudflare-identity"
+    },
+    "identity_readme_intro": {
+      "path": "templates/fragments/identity-readme-intro.md",
+      "when": "module:cloudflare-identity"
+    },
+    "identity_readme_workflow_row": {
+      "path": "templates/fragments/identity-readme-workflow-row.md",
+      "when": "module:cloudflare-identity"
+    },
+    "identity_readme_changing": {
+      "path": "templates/fragments/identity-readme-changing.md",
+      "when": "module:cloudflare-identity"
+    },
+    "identity_readme_manages": {
+      "path": "templates/fragments/identity-readme-manages.md",
+      "when": "module:cloudflare-identity"
+    },
+    "identity_readme_manages_section": {
+      "path": "templates/fragments/identity-readme-manages-section.md",
+      "when": "module:cloudflare-identity"
+    },
+    "identity_readme_setup": {
+      "path": "templates/fragments/identity-readme-setup.md",
+      "when": "module:cloudflare-identity"
+    },
+    "identity_readme_plan_permissions": {
+      "path": "templates/fragments/identity-readme-plan-permissions.md",
+      "when": "module:cloudflare-identity"
+    },
+    "identity_readme_apply_permissions": {
+      "path": "templates/fragments/identity-readme-apply-permissions.md",
+      "when": "module:cloudflare-identity"
+    },
+    "identity_readme_organisations_note": {
+      "path": "templates/fragments/identity-readme-organisations-note.md",
+      "when": "module:cloudflare-identity"
+    },
+    "identity_readme_variables": {
+      "path": "templates/fragments/identity-readme-variables.md",
+      "when": "module:cloudflare-identity"
+    },
+    "identity_readme_operations": {
+      "path": "templates/fragments/identity-readme-operations.md",
+      "when": "module:cloudflare-identity"
+    },
+    "identity_readme_teardown": {
+      "path": "templates/fragments/identity-readme-teardown.md",
+      "when": "module:cloudflare-identity"
+    }
   },
   "overrides": [],
   "dependabot": [

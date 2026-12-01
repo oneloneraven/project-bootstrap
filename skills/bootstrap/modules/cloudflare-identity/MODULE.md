@@ -8,8 +8,10 @@ workflows.
 
 ## 1. Depends on
 
-`core` and `cloudflare-tofu-base`. It conflicts with `cloudflare-opentofu`:
-both write the same token definitions, and a repository is one or the other.
+`core` and `cloudflare-tofu-base`. It conflicts with `cloudflare-zone`. It
+can be selected with `cloudflare-opentofu`, for a repository that runs the
+identity stack and also has its own Worker (see "With cloudflare-opentofu"
+below).
 
 ## 2. Interview questions
 
@@ -49,6 +51,36 @@ Every application gets the same settings, and a test checks the rendered
 OpenTofu: one login method pinned with `allowed_idps` and signed in to
 without a choice screen, the binding cookie, `HttpOnly`, `SameSite` `lax`,
 8-hour sessions and the owner policy.
+
+### With cloudflare-opentofu
+
+Selected together, the two modules render one `infra/`, one set of token
+definitions, one `infra.yml` and one infra README, the shape of a repository
+that runs the identity stack beside its own Worker. `cloudflare-opentofu` writes
+the files both modules write (`main.tf`, `infra.yml`, `README.md` and the
+token definitions), and this module's pieces reach them as fragments from
+`cloudflare-tofu-base`, so the result doesn't depend on the order the modules
+are listed in:
+
+- `main.tf` is `cloudflare-opentofu`'s: one `terraform` block, backend and
+  provider, and the app's zone data source.
+- `variables.tf` and `outputs.tf` are this module's, with the app's
+  `app_zone_name` variable and (when this stack owns the zone) the
+  `app_dnssec_ds_record` output added: the union, with each block once. The
+  account variable keeps this module's description.
+- `.bootstrap/cloudflare/tokens.json` is `cloudflare-opentofu`'s, with the
+  identity permissions added to `Infra plan` and `Infra apply`. Every
+  permission is listed once, none is lost, and `coraxia-policy.mjs` reads the
+  one file.
+- `infra.yml` is `cloudflare-opentofu`'s (so it keeps the zone preflight step)
+  with the `TF_VAR_owner_email` and `TF_VAR_login_method_id` lines added.
+- The infra README is `cloudflare-opentofu`'s with this module's sections added:
+  what the identity stack manages, the credentials, variables and teardown
+  steps it adds, and the operating sections ("Adding a project's admin
+  section" onwards).
+- `terraform.tfvars.json` (the `apps` and `widgets` lists) and
+  `terraform.tfvars.example` (the account id) are different files and both are
+  written. The workflow `rotate-turnstile-secret.yml` is added to the app's.
 
 ## 4. GitHub configuration
 

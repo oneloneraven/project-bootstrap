@@ -141,9 +141,13 @@ needs is missing.
      `android-toolchain` (a native Android app) as the project's one stack,
      never more than one; then `web-app` (a browser app; needs
      `js-toolchain`) and `cloudflare-opentofu` (needs `web-app`), which
-     rule out the other two stacks; or `cloudflare-identity` alone (a
-     central identity stack: it needs none of the app modules and rules out
-     `cloudflare-opentofu`); or `cloudflare-zone` alone (a zone stack: the
+     rule out the other two stacks; or `cloudflare-identity` (a central
+     identity stack: it needs none of the app modules, so on its own it is
+     a repository with no Worker; it can also be added to
+     `cloudflare-opentofu`, for a repository that runs the shared identity
+     stack and has its own Worker, and then renders one `infra/` with both
+     stacks' resources, one set of tokens and one infra README, and asks
+     the app's questions only); or `cloudflare-zone` alone (a zone stack: the
      baseline of one zone shared by several apps, with no Worker; it needs
      none of the app modules and rules out `cloudflare-opentofu` and
      `cloudflare-identity`);

@@ -1,6 +1,6 @@
 # Infrastructure
 
-{{fragment_infra_readme_intro_owned}}{{fragment_infra_readme_intro_shared}}
+{{fragment_infra_readme_intro_owned}}{{fragment_infra_readme_intro_shared}}{{fragment_identity_readme_intro}}
 
 State lives in the R2 bucket `{{slug}}-tfstate`, never in git.
 
@@ -9,14 +9,14 @@ State lives in the R2 bucket `{{slug}}-tfstate`, never in git.
 | Workflow | Trigger | What it does |
 |---|---|---|
 | `infra.yml` | PR touching `infra/` (plan); push to `main` (apply); manual | Format check, validate, plan; refuses any plan that deletes or replaces unless run by hand with `allow_deletes` ([Deleting resources](#deleting-resources)). Skips the repository's first push, before credentials exist |
-| `bootstrap-state.yml` | Manual | Creates the state bucket if it's missing; safe to re-run |
+| `bootstrap-state.yml` | Manual | Creates the state bucket if it's missing; safe to re-run |{{fragment_identity_readme_workflow_row}}
 | `preview.yml` | PR | Uploads a Preview named `pr-<n>` and comments its URL |
 | `deploy.yml` | `v*` tag | Deploys the tag (to beta when the project has one, otherwise production) |
 | `promote.yml` | Manual, with a tag | Deploys a released tag to production (beta projects only) |
 
 ## Changing infrastructure
 
-{{fragment_infra_readme_changing_owned}}{{fragment_infra_readme_changing_shared}}
+{{fragment_infra_readme_changing_owned}}{{fragment_infra_readme_changing_shared}}{{fragment_identity_readme_changing}}
 
 - Before writing to Cloudflare through an API, an MCP tool or the dashboard,
   check whether `infra/` declares that resource. If it does, make the change
@@ -30,9 +30,9 @@ State lives in the R2 bucket `{{slug}}-tfstate`, never in git.
 
 {{fragment_deleting_resources}}
 
-{{fragment_infra_readme_adopting_owned}}## Setup
+{{fragment_infra_readme_adopting_owned}}{{fragment_identity_readme_manages_section}}## Setup
 
-{{fragment_infra_readme_setup_owned}}{{fragment_infra_readme_setup_shared}}
+{{fragment_infra_readme_setup_owned}}{{fragment_infra_readme_setup_shared}}{{fragment_identity_readme_setup}}
 
 ### Cloudflare credentials
 
@@ -53,12 +53,12 @@ permissions, to `{{zone_name}}` only.
 |---|---|---|
 | Preview | `preview` | Account: Individual Workers Editor (this project's `preview` Worker only), Account Settings Read{{fragment_d1_readme_write}} |
 | Deploy | `production`, and `beta` if used | Account: Individual Workers Editor (this project's Workers for those environments only), Account Settings Read, Workers Scripts Read{{fragment_d1_readme_write}}. Zone: Workers Routes Edit |
-| Infra plan | `plan` | Account: Workers R2 Storage Read{{fragment_zone_owned_readme_transform_read}}{{fragment_d1_readme_read}}. Zone: DNS Read{{fragment_zone_owned_readme_read}} |
-| Infra apply | `infra` | Account: Workers R2 Storage Edit{{fragment_zone_owned_readme_transform_write}}{{fragment_d1_readme_write}}. Zone: DNS Edit{{fragment_zone_owned_readme_write}} |
+| Infra plan | `plan` | Account: Workers R2 Storage Read{{fragment_zone_owned_readme_transform_read}}{{fragment_d1_readme_read}}{{fragment_identity_readme_plan_permissions}}. Zone: DNS Read{{fragment_zone_owned_readme_read}} |
+| Infra apply | `infra` | Account: Workers R2 Storage Edit{{fragment_zone_owned_readme_transform_write}}{{fragment_d1_readme_write}}{{fragment_identity_readme_apply_permissions}}. Zone: DNS Edit{{fragment_zone_owned_readme_write}} |
 
 Workers Scripts Read is account-scoped too, so the Deploy token can read every Worker's code and settings in the account, but not its secrets. Wrangler needs it to deploy a Worker whose last change didn't come from Wrangler (a secret or setting changed through the API or the dashboard). In that case, before uploading, it reads the Worker's routes through an account endpoint that neither Individual Workers Editor nor Workers Routes Edit can read (cloudflare/workers-sdk#16390).
 
-{{fragment_infra_readme_transform_owned}}If a plan or apply fails with an authorisation error, the error names theIf a job fails with an authorisation error, the error names the missing
+{{fragment_infra_readme_transform_owned}}{{fragment_identity_readme_organisations_note}}If a plan or apply fails with an authorisation error, the error names theIf a job fails with an authorisation error, the error names the missing
 permission: add exactly that one to the policy entry.
 
 The preview and deploy credentials can edit only this project's own Workers,
@@ -76,7 +76,7 @@ runbook in the vault, not by re-rendering.
 
 ### Variables
 
-`CLOUDFLARE_ACCOUNT_ID` as a repository variable. It isn't confidential.
+`CLOUDFLARE_ACCOUNT_ID` as a repository variable. It isn't confidential.{{fragment_identity_readme_variables}}
 
 ### Worker secrets
 
@@ -85,7 +85,7 @@ Set each runtime secret once per environment with
 never sets another. Local development reads them from `.dev.vars`, which is
 gitignored.
 
-{{fragment_sync_secrets_readme}}{{fragment_admin_readme}}{{fragment_turnstile_readme}}{{fragment_d1_readme}}## Disaster recovery
+{{fragment_sync_secrets_readme}}{{fragment_admin_readme}}{{fragment_turnstile_readme}}{{fragment_d1_readme}}{{fragment_identity_readme_operations}}## Disaster recovery
 
 1. Run "Bootstrap OpenTofu state bucket".
 2. Run "Infra" to recreate everything managed here.
@@ -97,4 +97,4 @@ gitignored.
 
 Deliberately deleting the project's infrastructure:
 
-{{fragment_infra_readme_teardown_owned}}{{fragment_infra_readme_teardown_shared}}
+{{fragment_identity_readme_teardown}}{{fragment_infra_readme_teardown_owned}}{{fragment_infra_readme_teardown_shared}}

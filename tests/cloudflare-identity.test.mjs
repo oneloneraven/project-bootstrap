@@ -25,8 +25,8 @@ test("a render has the identity stack, its workflows, token definitions and READ
   assert.deepEqual(resolveModules(["cloudflare-identity"], realModulesDir).map(m => m.name), ["core", "cloudflare-tofu-base", "cloudflare-identity"]);
 });
 
-test("it can't be combined with cloudflare-opentofu", () => {
-  assert.throws(() => resolveModules(["cloudflare-identity", "cloudflare-opentofu"], realModulesDir), /Conflicting modules/);
+test("it can be combined with cloudflare-opentofu", () => {
+  assert.doesNotThrow(() => resolveModules(["cloudflare-identity", "cloudflare-opentofu"], realModulesDir));
 });
 
 test("the backend and shared sections come from the base, with the stack's own slug", () => {
