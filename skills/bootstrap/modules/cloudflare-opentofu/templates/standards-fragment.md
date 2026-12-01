@@ -38,6 +38,12 @@ whether the design is idiomatic for the platform rather than fighting it.
   anything is missing. `ADMIN_ACCESS_CHECK` is `"off"` only in e2e and
   development, never in production or beta. This applies where the project
   has an admin section.
+- **An admin page loads only its own code.** The Worker serves the admin
+  host's page and assets with a self-only Content-Security-Policy
+  (`default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self';
+  img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action
+  'none'; frame-ancestors 'none'`), `X-Content-Type-Options: nosniff` and
+  `Referrer-Policy: no-referrer`, so no inline script or style.
 - **A Turnstile check fails closed.** The Worker verifies every token
   server-side with the widget's secret, which is a Worker secret and never a
   var, and refuses on a missing token, secret or sitekey, an outage, a timeout
