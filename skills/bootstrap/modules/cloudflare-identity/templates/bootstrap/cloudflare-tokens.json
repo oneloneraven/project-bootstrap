@@ -2,23 +2,13 @@
   {
     "token": "Infra plan",
     "permissions": [
-      "Workers R2 Storage Read",
-      "Access: Organizations, Identity Providers, and Groups Read",
-      "Access: Apps Read",
-      "Access: Policies Read",
-      "Access: Service Tokens Read",
-      "Turnstile Sites Read"
+      "Workers R2 Storage Read"{{fragment_identity_token_read}}
     ]
   },
   {
     "token": "Infra apply",
     "permissions": [
-      "Workers R2 Storage Write",
-      "Access: Organizations, Identity Providers, and Groups Write",
-      "Access: Apps Write",
-      "Access: Policies Write",
-      "Access: Service Tokens Write",
-      "Turnstile Sites Write"
+      "Workers R2 Storage Write"{{fragment_identity_token_write}}
     ]
   }
 ]

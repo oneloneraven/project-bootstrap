@@ -37,3 +37,4 @@ variable "widgets" {
   }))
   default = {}
 }
+{{fragment_app_zone_variable}}

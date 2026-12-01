@@ -88,7 +88,32 @@ module, such as `cloudflare-opentofu`, builds on it like this:
    token, giving its permissions, secret name and where the secret belongs.
 
 Two stack modules that write the same files, such as the token definitions,
-declare `conflictsWith` on each other.
+declare `conflictsWith` on each other, unless they are meant to be used
+together (see "Letting two stacks share a repository").
+
+## Letting two stacks share a repository
+
+`cloudflare-identity` and `cloudflare-opentofu` can be selected together, so
+that a repository that runs the identity stack can also have its own Worker.
+To let a stack combine with another:
+
+1. Leave `conflictsWith` off, and choose one module to write each file both
+   stacks write. A `when` can test a module with `module:<name>` (true when
+   the module is selected, in any order), and `a&b` is true only when both
+   hold, so the other module's copy is written only when the first isn't
+   there: `"when": "!module:cloudflare-opentofu"`.
+2. Don't merge the shared files. Put each stack's contribution to one in a
+   fragment of `cloudflare-tofu-base` (the one module both stacks always
+   have) with `"when": "module:<name>"`, and place it with
+   `{{fragment_<name>}}` at the end of a line (or the end of the file) in the
+   file the other stack writes, so the fragment is empty and the file
+   unchanged when the module isn't selected. A fragment that starts with the
+   newline it needs keeps a single-stack render byte-identical.
+3. Use the same fragment in the contributing stack's own template, so the text
+   has one source.
+4. Test that each stack alone renders byte-identically, and that the
+   combination validates (`tofu validate`), has each Terraform block, variable
+   and output once, and keeps every permission.
 
 A file two stack modules both render, such as the zone baseline's OpenTofu,
 lives once in `cloudflare-tofu-base` and each manifest points its `from` at it

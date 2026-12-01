@@ -42,6 +42,14 @@ None. The slug is limited to 40 characters: the state bucket is named from it.
   sections `deleting_resources`, `r2_state_credentials`, `opentofu_version` and
   `adopting_existing_zone`, the zone's CAA records (`caa_records`) and the
   `infra.yml` step that runs the zone check (`zone_preflight_step`).
+- Fragments for the two stacks that can share a repository
+  (`cloudflare-identity` with `cloudflare-opentofu`): the identity stack's
+  token permissions, `TF_VAR_*` lines and README sections (`identity_*`, empty
+  unless `cloudflare-identity` is selected), and the app's zone variable and
+  DNSSEC output (`app_zone_variable`, `app_dnssec_output`, empty unless
+  `cloudflare-opentofu` is selected). Each is one source for the stack's own
+  file and for the combined one. A test checks the app's two against
+  `templates/zone/`.
 - `templates/zone/`: the zone baseline's OpenTofu (the provider and zone lookup,
   variables, the DNSSEC output, security settings and headers, cache rules and
   the `www` redirect) that `cloudflare-opentofu` renders for a zone it owns and

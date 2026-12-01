@@ -306,12 +306,13 @@
     },
     {
       "from": "../cloudflare-tofu-base/templates/zone/variables.tf",
-      "to": "infra/variables.tf"
+      "to": "infra/variables.tf",
+      "when": "!module:cloudflare-identity"
     },
     {
       "from": "../cloudflare-tofu-base/templates/zone/outputs.tf",
       "to": "infra/outputs.tf",
-      "when": "!zone_shared"
+      "when": "!zone_shared&!module:cloudflare-identity"
     },
     {
       "from": "templates/infra/dns.tf",

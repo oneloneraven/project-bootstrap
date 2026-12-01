@@ -12,3 +12,4 @@ output "widget_sitekey" {
   description = "Each Turnstile widget's sitekey, by project."
   value       = { for key, widget in cloudflare_turnstile_widget.site : key => widget.sitekey }
 }
+{{fragment_app_dnssec_output}}

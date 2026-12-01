@@ -17,7 +17,7 @@ function conditionNames(value) {
   if (Array.isArray(value)) return value.flatMap(conditionNames);
   if (!value || typeof value !== "object") return [];
   return Object.entries(value).flatMap(([key, item]) =>
-    key === "when" || key === "unless" ? [item].flat().map(condition => String(condition).replace(/^!/, "")) : conditionNames(item),
+    key === "when" || key === "unless" ? [item].flat().flatMap(condition => String(condition).split("&").map(term => term.replace(/^!/, ""))) : conditionNames(item),
   );
 }
 

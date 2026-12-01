@@ -28,7 +28,7 @@
     "zone": true,
     "permissions": [
       "Workers R2 Storage Read",{{fragment_zone_owned_token_transform_read}}
-      "DNS Read"{{fragment_zone_owned_token_read}}{{fragment_d1_token_read}}
+      "DNS Read"{{fragment_zone_owned_token_read}}{{fragment_d1_token_read}}{{fragment_identity_token_read}}
     ]
   },
   {
@@ -36,7 +36,7 @@
     "zone": true,
     "permissions": [
       "Workers R2 Storage Write",{{fragment_zone_owned_token_transform_write}}
-      "DNS Write"{{fragment_zone_owned_token_write}}{{fragment_d1_token_write}}
+      "DNS Write"{{fragment_zone_owned_token_write}}{{fragment_d1_token_write}}{{fragment_identity_token_write}}
     ]
   }
 ]

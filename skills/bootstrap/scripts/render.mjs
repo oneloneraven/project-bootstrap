@@ -140,6 +140,7 @@ function deriveKeys(modules, answers, modulesDir) {
       noneAllowed: [...new Set(modules.flatMap(m => m.releasePaths?.noneAllowed ?? []))],
       noneForbidden: [...new Set(modules.flatMap(m => m.releasePaths?.noneForbidden ?? []))],
     }),
+    ...moduleFlags(modules),
     ...mergePolicyKeys(modules, answers.merge_policy),
     ...(answers.zone_name && servedFrom(answers)),
     ...(answers.owner && { repo_url: `https://github.com/${answers.owner}/${answers.slug}`, vault_repo: `${answers.owner}-vault` }),
@@ -155,10 +156,14 @@ function servedFrom(answers) {
 }
 
 function holds(condition, answers) {
-  const negated = condition.startsWith("!");
-  const value = Boolean(answers[negated ? condition.slice(1) : condition]);
-  return negated ? !value : value;
+  return condition.split("&").every(term => {
+    const negated = term.startsWith("!");
+    const value = Boolean(answers[negated ? term.slice(1) : term]);
+    return negated ? !value : value;
+  });
 }
+
+const moduleFlags = modules => Object.fromEntries(modules.map(module => [`module:${module.name}`, true]));
 
 function included(file, answers) {
   if (!file.when) return true;
@@ -210,13 +215,14 @@ export function render({ modules, answers, modulesDir, destDir, dryRun = false, 
   const base = { ...answers, ...deriveKeys(modules, answers, modulesDir) };
   const values = withFragments(modules, modulesDir, base);
   const root = resolve(destDir);
+  const conditions = { ...answers, ...moduleFlags(modules) };
   const outputs = new Map();
   const owners = new Map();
   const mergers = new Map();
   const executables = new Set();
   for (const module of modules) {
     for (const file of module.files ?? []) {
-      if (!included(file, answers)) continue;
+      if (!included(file, conditions)) continue;
       if (stage && (file.stage ?? "initial") !== stage) continue;
       if (bootstrapOnly && file.vault) continue;
       const to = substitute(file.to, values, file.to);

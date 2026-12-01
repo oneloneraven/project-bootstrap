@@ -122,15 +122,17 @@ test("each App slug matches the name its secrets step creates", () => {
   assert.deepEqual([...new Set(created)].sort(), [...new Set(slugs)].sort());
 });
 
-test("every when and unless names a boolean question, owner_org or private", () => {
-  const known = new Set(["owner_org", "private", ...Object.values(manifests).flatMap(m => (m.questions ?? []).filter(q => q.type === "boolean").map(q => q.key))]);
+test("every when and unless names a boolean question, owner_org, private or a selected module", () => {
+  const known = new Set(["owner_org", "private", ...Object.keys(manifests).map(name => `module:${name}`), ...Object.values(manifests).flatMap(m => (m.questions ?? []).filter(q => q.type === "boolean").map(q => q.key))]);
   const walk = value => {
     if (Array.isArray(value)) return value.flatMap(walk);
     if (!value || typeof value !== "object") return [];
     return Object.entries(value).flatMap(([key, item]) => (key === "when" || key === "unless" ? [item].flat() : walk(item)));
   };
   for (const [name, manifest] of Object.entries(manifests)) {
-    for (const condition of walk(manifest)) assert.ok(known.has(String(condition).replace(/^!/, "")), `${name}: when ${condition}`);
+    for (const condition of walk(manifest)) {
+      for (const term of String(condition).split("&")) assert.ok(known.has(term.replace(/^!/, "")), `${name}: when ${condition}`);
+    }
   }
 });
 

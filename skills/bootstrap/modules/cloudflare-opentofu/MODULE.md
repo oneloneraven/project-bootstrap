@@ -31,6 +31,15 @@ that says who owns the baseline:
 
 `web-app` (and through it, `js-toolchain`).
 
+It can be selected with `cloudflare-identity`, for a repository that runs the
+shared identity stack and also has its own Worker: the two render one
+`infra/` (this module's `main.tf`, the identity module's `variables.tf` and
+`outputs.tf` with the app's variable and output added), one token definition
+file carrying both modules' permissions, one `infra.yml` and one infra README.
+`cloudflare-identity`'s MODULE.md says what each file holds. With both, the
+steps that say to add the project to "the central identity stack" mean this
+repository's own `apps` and `widgets` lists in `infra/terraform.tfvars.json`.
+
 ## 2. Interview questions
 
 - **`zone_name`**: the domain the app is served from. It must already be an
