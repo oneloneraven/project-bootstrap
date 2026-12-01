@@ -56,6 +56,7 @@ test("every covered workflow's every job gets id-token write and the credential 
     for (const file of covered(dir)) {
       const workflow = parse(dir, file);
       for (const [jobName, job] of Object.entries(workflow.jobs)) {
+        if (file.endsWith("infra.yml") && jobName === "provider") continue;
         const where = `${name} ${file} ${jobName}`;
         assert.equal(job.permissions?.["id-token"], "write", where);
         assert.equal(job.permissions?.contents, "read", where);
@@ -95,10 +96,15 @@ test("preview and plan jobs skip pull requests from forks instead of failing", (
   }
 });
 
-test("infra.yml has one job and one credential step, planning on pull requests and applying in the infra environment", () => {
+test("infra.yml plans and applies in one job with one credential step, and validates Dependabot's bumps in a job with no credential", () => {
   for (const [name, dir] of Object.entries(renders)) {
     const workflow = parse(dir, "infra.yml");
-    assert.deepEqual(Object.keys(workflow.jobs), ["tofu"], name);
+    assert.deepEqual(Object.keys(workflow.jobs), ["tofu", "provider"], name);
+    const provider = workflow.jobs.provider;
+    assert.deepEqual(provider.permissions, { contents: "read" }, name);
+    assert.equal(provider.environment, undefined, name);
+    assert.equal(provider.env, undefined, name);
+    assert.doesNotMatch(JSON.stringify(provider), /secrets\.|cloudflare-credential/, name);
     const job = workflow.jobs.tofu;
     assert.equal(job.environment, "${{ github.event_name != 'pull_request' && 'infra' || '' }}", name);
     assert.equal(job.steps.filter(step => String(step.uses ?? "").includes("cloudflare-credential")).length, 1, name);

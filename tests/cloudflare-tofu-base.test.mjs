@@ -41,6 +41,16 @@ test("CI refuses a provider the committed lock file doesn't name", () => {
   assert.match(skeleton, /run: tofu init -input=false -lockfile=readonly /);
 });
 
+test("Dependabot's provider bumps are validated without credentials, and never planned on the PR", () => {
+  const [tofu, provider] = skeleton.split(/^  provider:$/m);
+  assert.ok(provider, "no provider job");
+  assert.match(tofu, /github\.event\.pull_request\.user\.login != 'dependabot\[bot\]'/);
+  assert.match(provider, /if: github\.event_name == 'pull_request' && github\.event\.pull_request\.user\.login == 'dependabot\[bot\]'/);
+  assert.match(provider, /run: tofu init -input=false -lockfile=readonly -backend=false/);
+  assert.match(provider, /run: tofu validate/);
+  assert.doesNotMatch(provider, /secrets\.|id-token|environment:|cloudflare-credential/);
+});
+
 test("the scaffold locks the providers, and the README says how they're bumped", () => {
   const doc = readFileSync(new URL("../skills/bootstrap/modules/cloudflare-tofu-base/MODULE.md", import.meta.url), "utf8");
   assert.match(doc, /tofu -chdir=infra providers lock -platform=linux_amd64/);
