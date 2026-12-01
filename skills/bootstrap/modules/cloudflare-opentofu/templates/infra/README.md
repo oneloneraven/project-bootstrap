@@ -58,7 +58,7 @@ permissions, to `{{zone_name}}` only.
 
 Workers Scripts Read is account-scoped too, so the Deploy token can read every Worker's code and settings in the account, but not its secrets. Wrangler needs it to deploy a Worker whose last change didn't come from Wrangler (a secret or setting changed through the API or the dashboard). In that case, before uploading, it reads the Worker's routes through an account endpoint that neither Individual Workers Editor nor Workers Routes Edit can read (cloudflare/workers-sdk#16390).
 
-{{fragment_infra_readme_transform_owned}}{{fragment_identity_readme_organisations_note}}If a plan or apply fails with an authorisation error, the error names theIf a job fails with an authorisation error, the error names the missing
+{{fragment_infra_readme_transform_owned}}{{fragment_identity_readme_organisations_note}}If a job fails with an authorisation error, the error names the missing
 permission: add exactly that one to the policy entry.
 
 The preview and deploy credentials can edit only this project's own Workers,
