@@ -27,12 +27,11 @@ manual steps follow [manual-step-format.md](../skills/bootstrap/reference/manual
    `step` naming the step that creates it: when the record skips that step,
    the environment isn't expected and its secrets are expected at
    repository level instead, as the fallback sets them. A test fails when a
-   secret a module sets isn't declared, or the reverse. Engage checks every
-   repository's required checks against `conformance/rules.json`, and the
-   published standard is `conformance/standard.json`, so after changing a
-   manifest run `node skills/bootstrap/scripts/conformance-rules.mjs --write`
-   and `node skills/bootstrap/scripts/standard.mjs --write`; `pnpm test`
-   fails until you do.
+   secret a module sets isn't declared, or the reverse. Guardian checks every
+   repository against the published standard, `conformance/standard.json`,
+   so after changing a manifest run
+   `node skills/bootstrap/scripts/standard.mjs --write`; `pnpm test` fails
+   until you do.
 4. **Write the templates.** Use `{{key}}` for answers and derived keys.
    GitHub Actions expressions (`${{ … }}`) pass through untouched. Pin every
    action by commit SHA with a version comment, and give every workflow
