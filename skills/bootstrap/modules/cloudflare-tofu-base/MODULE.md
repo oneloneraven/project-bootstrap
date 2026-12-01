@@ -78,6 +78,12 @@ release that is a draft or a pre-release is never used.
    Strip the leading `v`.
 2. Replace the token: `sed -i 's/@@TOFU_VERSION@@/<version>/' .github/workflows/infra.yml`.
 3. Check that none survives: `! grep -rn '@@[A-Z0-9_]*@@' .github/workflows`.
+4. Lock the providers with the resolved OpenTofu version:
+   `tofu -chdir=infra providers lock -platform=linux_amd64`. It writes
+   `infra/.terraform.lock.hcl` without touching the backend. Commit it: CI
+   runs `tofu init -lockfile=readonly`, which fails without it, and
+   Dependabot's `opentofu` entry for `/infra` proposes provider bumps as
+   `release: patch` PRs that update the version and every hash.
 
 `tofu_version` is exact, so Dependabot never bumps it. To upgrade, resolve
 the newest release more than 72 hours old as above, change `tofu_version` in

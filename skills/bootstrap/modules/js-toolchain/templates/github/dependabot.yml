@@ -30,3 +30,4 @@ updates:
         update-types:
           - "minor"
           - "patch"
+{{dependabot_module_updates}}

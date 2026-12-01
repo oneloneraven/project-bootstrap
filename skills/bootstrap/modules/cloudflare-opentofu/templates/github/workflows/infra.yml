@@ -47,7 +47,7 @@ jobs:
           tofu_wrapper: false
       - run: tofu fmt -check -recursive
       - name: Init
-        run: tofu init -input=false -backend-config="endpoints={s3=\"https://${TF_VAR_cloudflare_account_id}.r2.cloudflarestorage.com\"}"
+        run: tofu init -input=false -lockfile=readonly -backend-config="endpoints={s3=\"https://${TF_VAR_cloudflare_account_id}.r2.cloudflarestorage.com\"}"
       - run: tofu validate
       - name: Plan
         run: tofu plan -no-color -input=false -out=tfplan

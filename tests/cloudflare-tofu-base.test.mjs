@@ -37,6 +37,18 @@ test("the skeleton comparison fails on drift outside the TF_VAR_ lines and ignor
   assert.equal(withoutStackLines(extra), withoutStackLines(skeleton));
 });
 
+test("CI refuses a provider the committed lock file doesn't name", () => {
+  assert.match(skeleton, /run: tofu init -input=false -lockfile=readonly /);
+});
+
+test("the scaffold locks the providers, and the README says how they're bumped", () => {
+  const doc = readFileSync(new URL("../skills/bootstrap/modules/cloudflare-tofu-base/MODULE.md", import.meta.url), "utf8");
+  assert.match(doc, /tofu -chdir=infra providers lock -platform=linux_amd64/);
+  for (const dir of Object.values(renders)) {
+    assert.match(readFileSync(join(dir, ".bootstrap/vault/infra/README.md"), "utf8"), /### Provider versions[\s\S]*-lockfile=readonly/);
+  }
+});
+
 test("the skeleton keeps the delete guard and the version token", () => {
   assert.match(skeleton, /if: \$\{\{ !inputs\.allow_deletes \}\}/);
   assert.match(skeleton, /tofu_version: "@@TOFU_VERSION@@"/);

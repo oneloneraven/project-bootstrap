@@ -55,6 +55,29 @@ function allowBuildsYaml(modules) {
     .join("\n");
 }
 
+function dependabotUpdatesYaml(modules) {
+  return modules
+    .flatMap(m => m.dependabot ?? [])
+    .map(
+      ({ ecosystem, directory, label }) => `
+  - package-ecosystem: ${JSON.stringify(ecosystem)}
+    directory: ${JSON.stringify(directory)}
+    schedule:
+      interval: "weekly"
+    labels:
+      - ${JSON.stringify(label)}
+    cooldown:
+      default-days: 3
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+`,
+    )
+    .join("");
+}
+
 const JSON_LINE_WIDTH = 120;
 
 export function formatJson(value, indent = "") {
@@ -110,6 +133,7 @@ function deriveKeys(modules, answers, modulesDir) {
     screening_table: screeningTable(screening),
     screening_checked: screening.map(row => row.screenedOn).sort().at(-1) ?? "",
     allow_builds_yaml: allowBuildsYaml(modules),
+    dependabot_module_updates: dependabotUpdatesYaml(modules),
     coraxia_action_sha: CORAXIA_ACTION_SHA,
     coraxia_action_version: CORAXIA_ACTION_VERSION,
     release_paths_json: formatJson({
