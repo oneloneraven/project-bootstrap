@@ -57,6 +57,16 @@ export function planFromRepo({ git, prFor, mergeSha, bumpInput }) {
   });
 }
 
+// GitHub links a merge commit to its PR a little after the merge, so the merged PR comes from the event itself.
+export function withMergedPr(prFor, merged) {
+  return sha => (merged && sha === merged.sha ? merged : prFor(sha));
+}
+
+export function mergedPrFromEnv({ MERGE_SHA, PR_NUMBER, PR_LABELS, PR_BODY }) {
+  if (!MERGE_SHA || !PR_NUMBER) return null;
+  return { sha: MERGE_SHA, number: Number(PR_NUMBER), labels: JSON.parse(PR_LABELS || "[]"), body: PR_BODY ?? "" };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const run = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8" }).trim();
   const { MERGE_SHA, GITHUB_REPOSITORY, BUMP_INPUT } = process.env;
@@ -64,11 +74,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     git: args => run("git", args),
     mergeSha: MERGE_SHA,
     bumpInput: BUMP_INPUT,
-    prFor: sha => {
+    prFor: withMergedPr(sha => {
       const prs = JSON.parse(run("gh", ["api", `repos/${GITHUB_REPOSITORY}/commits/${sha}/pulls`]));
       const pr = prs.find(p => p.merge_commit_sha === sha);
       return pr ? { number: pr.number, labels: pr.labels.map(l => l.name) } : null;
-    },
+    }, mergedPrFromEnv(process.env)),
   });
   process.stdout.write(`${JSON.stringify(plan)}\n`);
 }
