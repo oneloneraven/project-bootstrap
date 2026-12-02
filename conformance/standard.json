@@ -464,6 +464,12 @@
           "scope": "environment",
           "step": "github:cloudflare-opentofu:1",
           "when": "turnstile"
+        },
+        {
+          "name": "BETTERSTACK_API_TOKEN",
+          "scope": "repository",
+          "step": "manual:cloudflare-opentofu:9",
+          "when": "uptime"
         }
       ],
       "cloudflare-tofu-base": [

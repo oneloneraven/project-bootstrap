@@ -76,6 +76,10 @@
     "identity_readme_teardown": {
       "path": "templates/fragments/identity-readme-teardown.md",
       "when": "module:cloudflare-identity"
+    },
+    "uptime_provider": {
+      "path": "templates/fragments/uptime-provider.tf",
+      "when": "uptime"
     }
   },
   "overrides": [],

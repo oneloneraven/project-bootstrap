@@ -83,6 +83,11 @@ repository's own `apps` and `widgets` lists in `infra/terraform.tfvars.json`.
   adds the sitekey var, a fail-closed verifier in the Worker's `src/lib`, and
   the "Sync Worker secrets" workflow, and the widget is added to the identity
   stack by hand (a manual step).
+- **`uptime`** (yes or no): whether Better Stack checks the app's
+  `/api/health` from outside. If yes, OpenTofu declares one Better Stack
+  monitor for the production host, which alerts the team by email and push
+  and gives Engage the product's health. The Better Stack token is a manual
+  step before the first apply.
 - **`d1`** (yes or no): whether the app keeps data in a D1 database. If yes, the
   module adds the database to OpenTofu, binds it as `DB` in every environment,
   applies migrations on each release tag's deploy, gives every PR's Preview its
@@ -92,6 +97,12 @@ The slug is limited to 40 characters here: Worker names, the state bucket
 and preview hostnames are built from it.
 
 ### Plan warnings
+
+- **Better Stack** (with `uptime`): the token has no read-only form, so the
+  repository secret can change and delete the team's monitors. It's a
+  repository secret, not an environment one, because pull requests' plans
+  refresh the monitor too. Better Stack's free plan allows ten monitors across
+  the team: count the ones already in use before saying yes.
 
 - **The app takes over the zone's apex** (without `zone_shared`). OpenTofu adds a proxied
   placeholder A record for `<zone>` (and `beta.<zone>`), a proxied `www`
@@ -176,6 +187,13 @@ and preview hostnames are built from it.
   beta). Each secret is in its own step's env only, piped on stdin to
   `wrangler secret put`, never printed or written to a summary, and the step
   fails when its secret is empty.
+- With `uptime`: `infra/uptime.tf` (the `betteruptime` provider, the
+  sensitive `betterstack_api_token` variable, a `betteruptime_monitor` named
+  after the project that checks `https://<app host>/api/health` for
+  `"ok":true` every three minutes from the EU and US, with an SSL expiry
+  warning 14 days ahead, and the `uptime_monitor_id` output); the provider in
+  the `terraform` block; and `TF_VAR_betterstack_api_token` from the
+  `BETTERSTACK_API_TOKEN` repository secret in `infra.yml`.
 - With `d1`: `infra/d1.tf` (a `cloudflare_d1_database` named after the slug,
   in `weur`, with `prevent_destroy`, and its `d1_database_id` output); a `DB`
   binding with `migrations_dir` `migrations` in the top level and every
@@ -265,7 +283,7 @@ Do these in order. `.bootstrap/vault/infra/README.md` (in the vault once
 **Why:** the Worker routes need the DNS records to exist before the first
 deploy.
 
-**Do:** nothing by hand. Claude runs `gh workflow run infra.yml --repo $R`.
+**Do:** with `uptime`, step 9 first: the plan needs its token. Then nothing by hand. Claude runs `gh workflow run infra.yml --repo $R`.
 (The initial push skipped this workflow on purpose: no credentials existed
 yet.)
 
@@ -396,6 +414,27 @@ of the `DB` binding in `wrangler.jsonc`, in the top level and in `production`,
 
 **Verify (Claude runs):** `grep database_id wrangler.jsonc`.
 **Expected:** every entry but the two Preview ones is not empty.
+
+### cloudflare-opentofu:9 Set the Better Stack token
+
+Only with `uptime`. Do it before step 1.
+
+**Why:** OpenTofu reads and writes the monitor with this token, and every
+infra plan needs it.
+
+**Do:**
+1. In Better Stack, under **Settings → API tokens → Uptime**, the user copies
+   the team token for the team that holds One Lone Raven's monitors (the
+   Telemetry tokens don't work). Every product on the team shares it.
+2. They store it in Pass, in the project's folder of the `Dev` vault, as a
+   custom item titled `Better Stack Uptime token` with the token in a hidden
+   field, then run
+   `gh secret set BETTERSTACK_API_TOKEN --repo $R`. It prompts with hidden
+   input. They never paste it into chat.
+
+**Verify (Claude runs):** `gh secret list --repo $R`.
+**Expected:** `BETTERSTACK_API_TOKEN` is listed. After step 1, the
+`uptime_monitor_id` output names the monitor, and Better Stack shows it up.
 
 ## 6. Standards
 
