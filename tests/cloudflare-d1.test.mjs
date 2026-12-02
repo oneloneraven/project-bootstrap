@@ -174,6 +174,11 @@ function fakePnpm(scratch) {
     'case "$*" in',
     '  "exec wrangler d1 list --json") echo "a banner line"; cat "$LIST";;',
     '  "exec wrangler d1 create "*) echo "[{\\"name\\":\\"$5\\",\\"uuid\\":\\"new-uuid\\"}]" > "$LIST";;',
+    '  "exec wrangler preview delete "*)',
+    '    case "${PREVIEW_DELETE:-ok}" in',
+    '      missing) echo "✘ [ERROR] A request to the Cloudflare API failed."; echo "  Preview not found. [code: 10025]"; exit 1;;',
+    '      broken) echo "✘ [ERROR] A request to the Cloudflare API failed."; echo "  Authentication error [code: 10000]"; exit 1;;',
+    '    esac;;',
     "esac",
     "",
   ].join("\n");
@@ -340,6 +345,18 @@ test("the preview step fails clearly when either environment lacks a DB binding"
     assert.ok(!existsSync(join(scratch, ".wrangler-preview.jsonc")));
     assert.ok(!calls.some(call => call.includes("migrations apply")));
   }
+});
+
+test("the cleanup deletes the PR's Preview, does nothing when it never existed, and fails on any other error", () => {
+  const present = runStep(dir, "preview.yml", "cleanup", "Delete the Preview", {});
+  assert.equal(present.result.status, 0, present.result.stdout + present.result.stderr);
+  assert.deepEqual(present.calls, ["exec wrangler preview delete --env preview --name pr-7 --skip-confirmation"]);
+  const missing = runStep(dir, "preview.yml", "cleanup", "Delete the Preview", { env: { PREVIEW_DELETE: "missing" } });
+  assert.equal(missing.result.status, 0, missing.result.stdout + missing.result.stderr);
+  assert.match(missing.result.stdout, /pr-7 doesn't exist, nothing to delete\./);
+  const broken = runStep(dir, "preview.yml", "cleanup", "Delete the Preview", { env: { PREVIEW_DELETE: "broken" } });
+  assert.notEqual(broken.result.status, 0);
+  assert.match(broken.result.stdout, /Authentication error/);
 });
 
 test("the database delete does not depend on the preview delete succeeding", () => {
