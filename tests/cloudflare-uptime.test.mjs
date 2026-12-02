@@ -17,6 +17,8 @@ test("with uptime, one monitor checks the production host's health endpoint for 
   assert.match(tf, /monitor_type\s+= "keyword"/);
   assert.match(tf, /required_keyword\s+= "\\"ok\\":true"/);
   assert.equal([...tf.matchAll(/resource "betteruptime_monitor"/g)].length, 1);
+  // Better Stack's free plan refuses these with a 422, which fails the apply.
+  assert.doesNotMatch(tf, /ssl_expiration|push\s+=/);
   assert.match(read(shared, "infra/uptime.tf"), /url\s+= "https:\/\/app\.example\.test\/api\/health"/);
 });
 
