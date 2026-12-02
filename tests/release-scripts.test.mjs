@@ -7,6 +7,8 @@ import {
   parsePulls,
   planFromRepo,
   planReleases,
+  mergedPrFromEnv,
+  withMergedPr,
 } from "../skills/bootstrap/modules/core/templates/github/scripts/plan-releases.mjs";
 import { hasWhatsNewHeading, placeholdersIn, whatsNewFromPrBody } from "../skills/bootstrap/modules/core/templates/github/scripts/whats-new.mjs";
 import { checkWhatsNew } from "../skills/bootstrap/modules/core/templates/github/scripts/check-whats-new.mjs";
@@ -242,4 +244,40 @@ test("a manual release with no PR has empty notes", () => {
   const [release] = planFromRepo({ git, prFor: () => null, mergeSha: "", bumpInput: "minor" });
   assert.equal(release.notes, "");
   assert.equal(release.message, release.version);
+});
+
+test("the merged PR comes from the event, so a commit GitHub hasn't linked to its PR yet still releases", () => {
+  const merged = { sha: "m", number: 9, labels: ["release: minor"], body: "## What's new\n- A change" };
+  const looked = [];
+  const prFor = withMergedPr(sha => {
+    looked.push(sha);
+    return null;
+  }, merged);
+  assert.equal(prFor("m"), merged);
+  assert.deepEqual(looked, []);
+  assert.equal(prFor("older"), null);
+  assert.deepEqual(looked, ["older"]);
+  const [release] = planReleases({ commits: ["m"], latestVersion: "v1.0.0", isTagged: () => false, prFor });
+  assert.equal(release.version, "v1.1.0");
+  assert.equal(release.pr, 9);
+});
+
+test("without an event PR (a manual run) every lookup goes to the API", () => {
+  const prFor = withMergedPr(sha => PRS[sha] ?? null, null);
+  assert.equal(prFor("a"), PRS.a);
+});
+
+test("the release workflow hands the planner the merged PR's number, labels and body", () => {
+  const workflow = readFileSync("skills/bootstrap/modules/core/templates/github/workflows/release.yml", "utf8");
+  assert.match(workflow, /PR_NUMBER: \$\{\{ github\.event\.pull_request\.number \}\}/);
+  assert.match(workflow, /PR_LABELS: \$\{\{ toJSON\(github\.event\.pull_request\.labels\.\*\.name\) \}\}/);
+  assert.match(workflow, /PR_BODY: \$\{\{ github\.event\.pull_request\.body \}\}/);
+});
+
+test("the merged PR is read from the workflow's environment, and a manual run has none", () => {
+  assert.deepEqual(
+    mergedPrFromEnv({ MERGE_SHA: "m", PR_NUMBER: "9", PR_LABELS: '["release: patch"]', PR_BODY: "body" }),
+    { sha: "m", number: 9, labels: ["release: patch"], body: "body" },
+  );
+  assert.equal(mergedPrFromEnv({ MERGE_SHA: "", PR_NUMBER: "", PR_LABELS: "", PR_BODY: "" }), null);
 });
