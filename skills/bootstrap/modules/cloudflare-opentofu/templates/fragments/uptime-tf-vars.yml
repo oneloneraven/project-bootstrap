@@ -1,0 +1,2 @@
+
+      TF_VAR_betterstack_api_token: ${{ secrets.BETTERSTACK_API_TOKEN }}

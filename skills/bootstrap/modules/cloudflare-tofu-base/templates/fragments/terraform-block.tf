@@ -5,7 +5,7 @@ terraform {
     cloudflare = {
       source  = "cloudflare/cloudflare"
       version = "~> 5.0"
-    }
+    }{{fragment_uptime_provider}}
   }
 
   # The endpoint is passed at init: -backend-config="endpoints={s3=\"https://<account id>.r2.cloudflarestorage.com\"}"

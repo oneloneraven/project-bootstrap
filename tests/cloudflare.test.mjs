@@ -176,7 +176,8 @@ test("secret commands use --env normally and repository level only on the fallba
   assert.match(baseManual, /TF_STATE_ACCESS_KEY_ID --repo \$R --env infra/);
   assert.match(baseManual, /If `infra` was skipped, set the read-write pair at repository level too/);
   assert.doesNotMatch(baseManual, /On a free private repo/);
-  assert.doesNotMatch(manual, /secret set(?! (?:TURNSTILE_SECRET_KEY|OWNER_EMAIL) --env production --repo \$R)/);
+  // Better Stack's token is repository level on purpose: pull requests' plans refresh the monitor too.
+  assert.doesNotMatch(manual, /secret set(?! (?:TURNSTILE_SECRET_KEY|OWNER_EMAIL) --env production --repo \$R| BETTERSTACK_API_TOKEN --repo \$R`)/);
 });
 
 test("the bootstrap skill checks environments on a free private repo rather than assuming", () => {

@@ -48,6 +48,12 @@
       "prompt": "Which subdomain serves the admin section (default admin)?"
     },
     {
+      "key": "uptime",
+      "type": "boolean",
+      "prompt": "Should Better Stack check the app's health endpoint from outside, so Engage can show its health?",
+      "default": false
+    },
+    {
       "key": "turnstile",
       "type": "boolean",
       "prompt": "Does the app have a public form guarded by Turnstile, with its widget in the central identity stack?"
@@ -278,6 +284,10 @@
     "infra_readme_teardown_shared": {
       "path": "templates/fragments/infra-readme-teardown-shared.md",
       "when": "zone_shared"
+    },
+    "uptime_tf_vars": {
+      "path": "templates/fragments/uptime-tf-vars.yml",
+      "when": "uptime"
     }
   },
   "overrides": [],
@@ -334,6 +344,11 @@
       "from": "templates/infra/dns-admin.tf",
       "to": "infra/dns-admin.tf",
       "when": "admin"
+    },
+    {
+      "from": "templates/infra/uptime.tf",
+      "to": "infra/uptime.tf",
+      "when": "uptime"
     },
     {
       "from": "templates/infra/d1.tf",
@@ -492,6 +507,14 @@
       "listed": "N",
       "decision": "Allowed",
       "screenedOn": "2026-10-28"
+    },
+    {
+      "dependency": "Better Stack (Uptime)",
+      "usedFor": "Checking the app's health endpoint from outside, for alerts and Engage's health",
+      "maintainer": "Better Stack, Inc.",
+      "listed": "N",
+      "decision": "Allowed",
+      "screenedOn": "2026-10-08"
     }
   ],
   "allowBuilds": {
@@ -539,6 +562,12 @@
       "environment": "production",
       "when": "turnstile",
       "step": "github:cloudflare-opentofu:1"
+    },
+    {
+      "name": "BETTERSTACK_API_TOKEN",
+      "scope": "repository",
+      "when": "uptime",
+      "step": "manual:cloudflare-opentofu:9"
     }
   ]
 }
