@@ -1,9 +1,15 @@
 name: Deploy
+run-name: ${{ inputs.reason || 'Deploy' }}
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      reason:
+        description: Why this deploy is running, shown as the run's title
+        required: false
+        type: string
 
 permissions:
   contents: read

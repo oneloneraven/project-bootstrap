@@ -372,3 +372,9 @@ test("the docs say credentials are scoped to the project's own Workers by tag, a
   assert.match(baseDoc, /"Individual Workers Editor"\s+permission\s+sets\s+`"workers": \[\.\.\.\]`/);
   assert.match(baseDoc, /coraxia-policy\.mjs/);
 });
+
+test("a hand-started deploy can give a reason, which becomes its run's title", () => {
+  const deploy = read(noBeta, ".github/workflows/deploy.yml");
+  assert.match(deploy, /^run-name: \$\{\{ inputs\.reason \|\| 'Deploy' \}\}$/m);
+  assert.match(deploy, /workflow_dispatch:\n    inputs:\n      reason:\n        description: .+\n        required: false\n        type: string\n/);
+});
