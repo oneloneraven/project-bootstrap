@@ -96,6 +96,10 @@
     "threat_release_threat": {
       "path": "templates/fragments/threat-release-threat.md",
       "when": "releases"
+    },
+    "processing_operational_telemetry": {
+      "path": "templates/fragments/processing-operational-telemetry.md",
+      "when": "module:cloudflare-opentofu"
     }
   },
   "files": [

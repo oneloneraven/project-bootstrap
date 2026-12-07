@@ -1,0 +1,1 @@
+| Operational logs and request metrics, within the [privacy rules](privacy.md#operational-telemetry) | Running the service and keeping it secure | Legitimate interests | Logs: 7 days, the platform's window. Request metrics: aggregate only, about 3 months; daily totals kept | The owner |

@@ -14,7 +14,7 @@ updates it in the same PR.
 
 | Data | Purpose | Lawful basis | Retention | Who can see it |
 |---|---|---|---|---|
-| | | | | |
+{{fragment_processing_operational_telemetry}}| | | | | |
 
 ## Gaps to settle
 
