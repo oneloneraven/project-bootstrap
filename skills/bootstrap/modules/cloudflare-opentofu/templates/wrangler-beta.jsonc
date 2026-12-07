@@ -15,6 +15,12 @@
   "vars": {
     "APP_ENV": "development"
   }{{fragment_d1_wrangler_top}},
+  "analytics_engine_datasets": [
+    {
+      "binding": "REQUESTS",
+      "dataset": "{{metrics_dataset}}"
+    }
+  ],
   "env": {
     "production": {
       "vars": {
@@ -24,6 +30,12 @@
         "directory": "./dist",
         "binding": "ASSETS"{{fragment_admin_run_worker_first}}
       }{{fragment_d1_wrangler_env}},
+      "analytics_engine_datasets": [
+        {
+          "binding": "REQUESTS",
+          "dataset": "{{metrics_dataset}}"
+        }
+      ],
       "routes": [
         {
           "pattern": "{{app_host}}/*",
@@ -39,6 +51,12 @@
         "directory": "./dist",
         "binding": "ASSETS"{{fragment_admin_run_worker_first}}
       }{{fragment_d1_wrangler_env}},
+      "analytics_engine_datasets": [
+        {
+          "binding": "REQUESTS",
+          "dataset": "{{metrics_dataset}}"
+        }
+      ],
       "routes": [
         {
           "pattern": "{{beta_label}}.{{zone_name}}/*",
@@ -54,12 +72,24 @@
         "directory": "./dist",
         "binding": "ASSETS"{{fragment_admin_run_worker_first}}
       }{{fragment_d1_wrangler_preview}},
+      "analytics_engine_datasets": [
+        {
+          "binding": "REQUESTS",
+          "dataset": "{{metrics_dataset}}"
+        }
+      ],
       "workers_dev": true,
       "preview_urls": true,
       "previews": {
         "vars": {
           "APP_ENV": "preview"{{fragment_turnstile_previews_vars}}
-        }{{fragment_d1_wrangler_previews}}
+        }{{fragment_d1_wrangler_previews}},
+        "analytics_engine_datasets": [
+          {
+            "binding": "REQUESTS",
+            "dataset": "{{metrics_dataset}}"
+          }
+        ]
       }
     },
     "e2e": {
@@ -69,7 +99,13 @@
       "assets": {
         "directory": "./dist",
         "binding": "ASSETS"{{fragment_admin_run_worker_first}}
-      }{{fragment_d1_wrangler_env}}
+      }{{fragment_d1_wrangler_env}},
+      "analytics_engine_datasets": [
+        {
+          "binding": "REQUESTS",
+          "dataset": "{{metrics_dataset}}"
+        }
+      ]
     }
   }
 }

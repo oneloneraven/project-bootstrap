@@ -452,6 +452,16 @@
       "stage": "app"
     },
     {
+      "from": "templates/src/lib/metrics.js",
+      "to": "src/lib/metrics.js",
+      "stage": "app"
+    },
+    {
+      "from": "templates/test/lib/metrics.test.js",
+      "to": "test/lib/metrics.test.js",
+      "stage": "app"
+    },
+    {
       "from": "templates/src/lib/access.js",
       "to": "src/lib/access.js",
       "when": "admin",

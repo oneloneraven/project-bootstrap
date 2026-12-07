@@ -143,6 +143,7 @@ function deriveKeys(modules, answers, modulesDir) {
       noneAllowed: [...new Set(modules.flatMap(m => m.releasePaths?.noneAllowed ?? []))],
       noneForbidden: [...new Set(modules.flatMap(m => m.releasePaths?.noneForbidden ?? []))],
     }),
+    ...(answers.slug && { metrics_dataset: `${answers.slug.replaceAll("-", "_")}_requests` }),
     ...moduleFlags(modules),
     ...mergePolicyKeys(modules, answers),
     ...(answers.zone_name && servedFrom(answers)),

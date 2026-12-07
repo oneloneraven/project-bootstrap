@@ -1,3 +1,5 @@
+import { recordRequest } from "./metrics.js";
+
 // An allowlist, not a denylist: a field nobody has checked against docs/privacy.md never reaches the logs.
 const ALLOWED_FIELDS = new Set([
   "event",
@@ -17,7 +19,7 @@ const ALLOWED_FIELDS = new Set([
 const SINKS = /** @type {const} */ ({ info: "log", warn: "warn", error: "error" });
 
 /**
- * @typedef {{ APP_ENV?: string, RELEASE_VERSION?: string }} LogEnv
+ * @typedef {{ APP_ENV?: string, RELEASE_VERSION?: string, REQUESTS?: import("./metrics.js").AnalyticsEngineDataset }} LogEnv
  * @typedef {(event: string, fields?: Record<string, unknown>) => void} LogMethod
  * @typedef {{ info: LogMethod, warn: LogMethod, error: LogMethod }} Logger
  */
@@ -82,7 +84,7 @@ function errorResponse(url, ref) {
 }
 
 /**
- * Logs every request with its route template, status and duration, and answers an uncaught error with a reference
+ * Logs and measures every request with its route template, status and duration, and answers an uncaught error with a reference
  * id that finds its log line, so nobody has to log who the person was.
  * @template {LogEnv} Env
  * @param {(request: Request, env: Env, log: Logger) => Promise<Response>} handler
@@ -93,14 +95,28 @@ export function withErrorBoundary(handler, routeOf) {
   return async (request, env) => {
     const started = Date.now();
     const url = new URL(request.url);
-    const log = createLogger({ env, request, route: routeOf(url, env) });
+    const route = routeOf(url, env);
+    const log = createLogger({ env, request, route });
+    /** @param {number} status */
+    const measure = status => {
+      const durationMs = Date.now() - started;
+      recordRequest(env, {
+        route,
+        method: request.method,
+        environment: env.APP_ENV ?? "unknown",
+        version: env.RELEASE_VERSION ?? "unreleased",
+        status,
+        durationMs,
+      });
+      return durationMs;
+    };
     try {
       const response = await handler(request, env, log);
-      log.info("request", { status: response.status, durationMs: Date.now() - started });
+      log.info("request", { status: response.status, durationMs: measure(response.status) });
       return response;
     } catch (error) {
       const ref = crypto.randomUUID();
-      log.error("request", { status: 500, durationMs: Date.now() - started, ref, error });
+      log.error("request", { status: 500, durationMs: measure(500), ref, error });
       return errorResponse(url, ref);
     }
   };

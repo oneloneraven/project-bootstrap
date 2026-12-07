@@ -38,3 +38,25 @@ test("Workers Logs stay on, including the host's invocation logs", () => {
   assert.match(wrangler, /"observability": \{\s*"enabled": true\s*\}/);
   assert.doesNotMatch(wrangler, /invocation_logs/);
 });
+
+const jsonc = text => JSON.parse(text.replace(/^\s*\/\/.*$/gm, ""));
+
+test("every wrangler environment binds the request metrics dataset", () => {
+  for (const beta of [false, true]) {
+    const dir = renderReal(["cloudflare-opentofu"], { ...extra, admin: false, beta });
+    const config = jsonc(read(dir, "wrangler.jsonc"));
+    const scopes = { top: config, ...config.env, previews: config.env.preview.previews };
+    for (const [name, scope] of Object.entries(scopes)) {
+      assert.deepEqual(scope.analytics_engine_datasets, [{ binding: "REQUESTS", dataset: "sample_project_requests" }], name);
+    }
+    assert.equal("beta" in config.env, beta);
+  }
+});
+
+test("every Worker gets the metrics module and its tests", () => {
+  for (const dir of [plain, withAdmin]) {
+    assert.match(read(dir, "src/lib/metrics.js"), /indexes: \[environment\], blobs: \[route, method, environment, version\], doubles: \[status, durationMs\]/);
+    assert.match(read(dir, "test/lib/metrics.test.js"), /exactly the agreed fields/);
+    assert.match(read(dir, "src/lib/log.js"), /recordRequest\(env,/);
+  }
+});
