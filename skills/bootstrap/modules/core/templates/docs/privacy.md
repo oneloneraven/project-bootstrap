@@ -26,8 +26,8 @@ processed, and by whom, is in [data protection](data-protection.md).
 
 ## Operational telemetry
 
-What the project's own logs and metrics may contain. They exist to run the
-service and keep it secure, and the lawful basis is Legitimate interests,
+What the project's own code may write to logs and metrics. They exist to run
+the service and keep it secure, and the lawful basis is Legitimate interests,
 backed by keeping them minimal. A product can tighten these rules, never
 loosen them.
 
@@ -39,6 +39,10 @@ loosen them.
   and names; IP addresses; raw paths and query strings; user ids or any
   other identifier for a person; error messages, unless the message is a
   fixed string the code wrote; and anything the product treats as sensitive.
+- **The host's request logs:** the hosting platform keeps its own record of
+  each request, including the full URL, within the same short window. That
+  is part of hosting the service rather than something the code writes, so
+  the rules above don't cover it; it is why a URL never carries a secret.
 - **Retention:** per-request logs stay within the platform's own short
   window. Anything kept longer is aggregate only: counts and rates, never a
   row per request or per person.

@@ -32,3 +32,10 @@ test("a Worker project's record of processing starts with operational logs and r
 test("a project without a Worker gets no operational logs row", () => {
   assert.equal(telemetryRow(dest), undefined);
 });
+
+test("the privacy rules cover what the code writes and leave the host's request logs to hosting", () => {
+  const section = read("docs/privacy.md").split("## Operational telemetry")[1];
+  assert.match(section, /own code may write/);
+  assert.match(section, /host's request logs/);
+  assert.match(section, /a URL never carries a secret/);
+});

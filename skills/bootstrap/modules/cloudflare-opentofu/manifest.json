@@ -442,6 +442,16 @@
       "stage": "app"
     },
     {
+      "from": "templates/src/lib/log.js",
+      "to": "src/lib/log.js",
+      "stage": "app"
+    },
+    {
+      "from": "templates/test/lib/log.test.js",
+      "to": "test/lib/log.test.js",
+      "stage": "app"
+    },
+    {
       "from": "templates/src/lib/access.js",
       "to": "src/lib/access.js",
       "when": "admin",
