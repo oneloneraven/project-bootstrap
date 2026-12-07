@@ -80,3 +80,17 @@ test("an error outside the API is answered in plain text with its reference id",
 test("something thrown that isn't an Error is logged by kind only", () => {
   expect(describeError("person@example.test")).toEqual({ name: "NonError" });
 });
+
+test("the handler receives the Worker's execution context", async () => {
+  capture("log");
+  const ctx = { waitUntil: vi.fn() };
+  const handler = withErrorBoundary(
+    async (_request, _env, context) => {
+      context.waitUntil(Promise.resolve());
+      return new Response("ok");
+    },
+    () => "assets",
+  );
+  await handler(new Request("https://example.test/"), env, ctx);
+  expect(ctx.waitUntil).toHaveBeenCalledTimes(1);
+});
