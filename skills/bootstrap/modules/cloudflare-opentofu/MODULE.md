@@ -233,9 +233,39 @@ and preview hostnames are built from it.
 - Merges into `package.json`: adds wrangler, and its `e2e:server` script
   runs `wrangler dev`, so e2e tests the real Worker. Allows `workerd`'s
   install script in `pnpm-workspace.yaml`.
-- Application (first PR): `src/worker.js`, `test/worker.test.js`, and with
+- Application (first PR): `src/worker.js`, `test/worker.test.js`,
+  `src/lib/log.js` and `test/lib/log.test.js`, and with
   `admin` also `src/lib/access.js` and `test/lib/access.test.js`, and with
   `turnstile` also `src/lib/turnstile.js` and `test/lib/turnstile.test.js`.
+
+`src/lib/log.js` is the logging module. `createLogger` writes one JSON line
+per event with `event`, `level`, `version` (`RELEASE_VERSION`) and
+`environment` (`APP_ENV`), plus the request's ray id, method and country, and
+drops every field outside its allowlist, which follows the core privacy
+template's "Operational telemetry" rules. `withErrorBoundary(handler, routeOf)`
+wraps the Worker's `fetch`: it logs each request with its route template,
+status and duration, and logs an uncaught error by class and stack frames
+(never its message) with a reference id from `crypto.randomUUID()`, which the
+500 response gives the user (JSON on `/api/`, plain text elsewhere, both
+`no-store`). Workers Logs' invocation logs stay on: they are the host's own
+request record.
+
+### Adopting the logging module in an existing project
+
+1. Copy `templates/src/lib/log.js` to `src/lib/log.js` and
+   `templates/test/lib/log.test.js` to `test/lib/log.test.js`.
+2. Wrap the Worker: `export default { fetch: withErrorBoundary(handle, routeOf) }`,
+   where `handle(request, env, log)` is the existing handler and
+   `routeOf(url, env)` returns a route template, never the raw path.
+3. Replace every other `console` call, and any log helper of the project's
+   own, with the `log` the handler receives. Add a field to the allowlist
+   only after checking it against `docs/privacy.md#operational-telemetry`.
+4. Check that every wrangler environment sets `APP_ENV`, and that deploys
+   pass `RELEASE_VERSION` as this module's deploy workflows do.
+5. Move any secret carried in a URL into a request body or a header.
+6. Add the module's two standards bullets ("Logs go through `src/lib/log.js`"
+   and "No secret in a URL") to the project's coding standards, then run
+   `pnpm lint && pnpm typecheck && pnpm test`.
 
 Every `runs-on` in this module's workflows is `ubuntu-26.04`, so a runner
 image migration is a deliberate change: when GitHub moves `ubuntu-latest` to
