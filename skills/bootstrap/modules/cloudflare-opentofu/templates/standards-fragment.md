@@ -50,13 +50,14 @@ whether the design is idiomatic for the platform rather than fighting it.
   or anything but `success: true`. The secret is set as described above. This
   applies where the project has a Turnstile-guarded form.
 - **Logs go through `src/lib/log.js`.** The Worker's `fetch` is wrapped in
-  `withErrorBoundary`, which logs each request as one JSON line and answers
-  an uncaught error with a reference id. Handlers log through the logger they
-  are given, never `console` directly. A field outside the allowlist is
-  dropped; add one only after checking it against the rules in
-  `docs/privacy.md#operational-telemetry`. A route is logged as its template
-  (`/items/:id`), never the raw path, and an error as its class and stack
-  frames, never its message.
+  `withErrorBoundary`, which logs each request as one JSON line, writes its
+  request metrics (the fixed fields in `src/lib/metrics.js`) to Analytics
+  Engine, and answers an uncaught error with a reference id. Handlers log
+  through the logger they are given, never `console` directly. A field
+  outside the allowlist is dropped; add one only after checking it against
+  the rules in `docs/privacy.md#operational-telemetry`. A route is logged as
+  its template (`/items/:id`), never the raw path, and an error as its class
+  and stack frames, never its message.
 - **No secret in a URL.** Tokens, codes and credentials travel in a request
   body or a header, never a path or query string: the host's request logs,
   browser history and the `Referer` header all keep URLs.

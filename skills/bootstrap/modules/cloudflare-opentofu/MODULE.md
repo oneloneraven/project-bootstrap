@@ -234,7 +234,7 @@ and preview hostnames are built from it.
   runs `wrangler dev`, so e2e tests the real Worker. Allows `workerd`'s
   install script in `pnpm-workspace.yaml`.
 - Application (first PR): `src/worker.js`, `test/worker.test.js`,
-  `src/lib/log.js` and `test/lib/log.test.js`, and with
+  `src/lib/log.js`, `src/lib/metrics.js` and their tests, and with
   `admin` also `src/lib/access.js` and `test/lib/access.test.js`, and with
   `turnstile` also `src/lib/turnstile.js` and `test/lib/turnstile.test.js`.
 
@@ -250,7 +250,38 @@ status and duration, and logs an uncaught error by class and stack frames
 `no-store`). Workers Logs' invocation logs stay on: they are the host's own
 request record.
 
-### Adopting the logging module in an existing project
+`src/lib/metrics.js` records request metrics in Workers Analytics Engine,
+which keeps about three months. Every wrangler environment binds `REQUESTS`
+to the dataset `<slug>_requests` (hyphens become underscores), which is
+created on its first write and needs no token permission beyond deploying
+the Worker. `withErrorBoundary` writes one data point per request: the index
+is the environment, because Analytics Engine samples each index separately;
+`blob1` to `blob4` are the route template, method, environment and version;
+`double1` and `double2` are the status and the duration in milliseconds.
+Nothing else from the request is recorded. The Worker writes every request
+and Analytics Engine does its own sampling, so every query weights by
+`_sample_interval`. A missing binding or a failed write never fails the
+request. Availability, error rate and p95 duration for one day in production,
+leaving out the uptime checks:
+
+```sql
+SELECT
+  sum(_sample_interval) AS requests,
+  sumIf(_sample_interval, double1 < 500) / sum(_sample_interval) AS availability,
+  sumIf(_sample_interval, double1 >= 500) / sum(_sample_interval) AS error_rate,
+  quantileExactWeighted(0.95)(double2, _sample_interval) AS p95_ms
+FROM <slug>_requests
+WHERE index1 = 'production'
+  AND blob1 != '/api/health'
+  AND timestamp >= toDateTime('2026-12-01 00:00:00')
+  AND timestamp < toDateTime('2026-12-02 00:00:00')
+```
+
+It runs against the account's SQL API
+(`/accounts/<account id>/analytics_engine/sql`) with a token that has
+`Account Analytics Read`. The status class is `intDiv(double1, 100)`.
+
+### Adopting logging and request metrics in an existing project
 
 1. Copy `templates/src/lib/log.js` to `src/lib/log.js` and
    `templates/test/lib/log.test.js` to `test/lib/log.test.js`.
@@ -262,8 +293,12 @@ request record.
    only after checking it against `docs/privacy.md#operational-telemetry`.
 4. Check that every wrangler environment sets `APP_ENV`, and that deploys
    pass `RELEASE_VERSION` as this module's deploy workflows do.
-5. Move any secret carried in a URL into a request body or a header.
-6. Add the module's two standards bullets ("Logs go through `src/lib/log.js`"
+5. Add the `REQUESTS` Analytics Engine binding, with the dataset
+   `<slug>_requests`, to the top level and every environment of the wrangler
+   file (and `env.preview.previews`), and copy `templates/src/lib/metrics.js`
+   and `templates/test/lib/metrics.test.js` alongside the logging module.
+6. Move any secret carried in a URL into a request body or a header.
+7. Add the module's two standards bullets ("Logs go through `src/lib/log.js`"
    and "No secret in a URL") to the project's coding standards, then run
    `pnpm lint && pnpm typecheck && pnpm test`.
 
