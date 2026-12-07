@@ -87,12 +87,13 @@ function errorResponse(url, ref) {
  * Logs and measures every request with its route template, status and duration, and answers an uncaught error with a reference
  * id that finds its log line, so nobody has to log who the person was.
  * @template {LogEnv} Env
- * @param {(request: Request, env: Env, log: Logger) => Promise<Response>} handler
+ * @template Ctx
+ * @param {(request: Request, env: Env, ctx: Ctx, log: Logger) => Promise<Response>} handler
  * @param {(url: URL, env: Env) => string} routeOf a route template such as `/items/:id`, never the raw path
- * @returns {(request: Request, env: Env) => Promise<Response>}
+ * @returns {(request: Request, env: Env, ctx?: Ctx) => Promise<Response>}
  */
 export function withErrorBoundary(handler, routeOf) {
-  return async (request, env) => {
+  return async (request, env, ctx) => {
     const started = Date.now();
     const url = new URL(request.url);
     const route = routeOf(url, env);
@@ -111,7 +112,7 @@ export function withErrorBoundary(handler, routeOf) {
       return durationMs;
     };
     try {
-      const response = await handler(request, env, log);
+      const response = await handler(request, env, /** @type {Ctx} */ (ctx), log);
       log.info("request", { status: response.status, durationMs: measure(response.status) });
       return response;
     } catch (error) {

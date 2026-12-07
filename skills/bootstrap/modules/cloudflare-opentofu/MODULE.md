@@ -286,11 +286,13 @@ It runs against the account's SQL API
 1. Copy `templates/src/lib/log.js` to `src/lib/log.js` and
    `templates/test/lib/log.test.js` to `test/lib/log.test.js`.
 2. Wrap the Worker: `export default { fetch: withErrorBoundary(handle, routeOf) }`,
-   where `handle(request, env, log)` is the existing handler and
+   where `handle(request, env, ctx, log)` is the existing `fetch` and
    `routeOf(url, env)` returns a route template, never the raw path.
 3. Replace every other `console` call, and any log helper of the project's
-   own, with the `log` the handler receives. Add a field to the allowlist
-   only after checking it against `docs/privacy.md#operational-telemetry`.
+   own, with the `log` the handler receives, or `createLogger({ env })`
+   outside a request (a cron trigger or an email handler). Add a field to
+   the allowlist only after checking it against
+   `docs/privacy.md#operational-telemetry`.
 4. Check that every wrangler environment sets `APP_ENV`, and that deploys
    pass `RELEASE_VERSION` as this module's deploy workflows do.
 5. Add the `REQUESTS` Analytics Engine binding, with the dataset
