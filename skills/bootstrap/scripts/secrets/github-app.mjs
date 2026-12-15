@@ -134,6 +134,13 @@ export async function awaitInstallation(deps, owner, { clientId, pem }, { interv
   return installation;
 }
 
+export async function installationRepos(deps, owner, app, { intervalMs, limitMs, notInstalledHint } = {}) {
+  const installation = await awaitInstallation(deps, owner, app, { intervalMs, limitMs, notInstalledHint });
+  const { token } = await api(deps, `/app/installations/${installation.id}/access_tokens`, appJwt(app.clientId, app.pem, deps.now()), { method: "POST" });
+  const { repositories } = await api(deps, "/installation/repositories", token);
+  return { selection: installation.repository_selection, names: repositories.map(repo => repo.full_name) };
+}
+
 export async function verifyInstallation(deps, ctx, app, { intervalMs, limitMs } = {}) {
   const installation = await awaitInstallation(deps, ctx.owner, app, {
     intervalMs,

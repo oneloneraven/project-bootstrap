@@ -294,6 +294,11 @@
       "default_workflow_permissions": "read"
     },
     "apps": {
+      "brand-repo": [
+        {
+          "slug": "{owner}-brand-export"
+        }
+      ],
       "core": [
         {
           "slug": "{repo}-release",
@@ -443,6 +448,12 @@
           "name": "ANDROID_KEY_PASSWORD",
           "scope": "environment",
           "step": "github:android-toolchain:1"
+        }
+      ],
+      "brand-repo": [
+        {
+          "name": "BRAND_EXPORT_APP_PRIVATE_KEY",
+          "step": "manual:brand-repo:1"
         }
       ],
       "cloudflare-identity": [
@@ -610,6 +621,7 @@
     "android-toolchain": [
       "check"
     ],
+    "brand-repo": [],
     "cloudflare-identity": [],
     "cloudflare-opentofu": [],
     "cloudflare-tofu-base": [],
