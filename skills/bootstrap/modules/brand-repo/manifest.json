@@ -1,0 +1,12 @@
+{
+  "name": "brand-repo",
+  "dependsOn": [],
+  "questions": [],
+  "files": [],
+  "apps": [{ "slug": "{owner}-brand-export" }],
+  "secrets": [{ "name": "BRAND_EXPORT_APP_PRIVATE_KEY", "step": "manual:brand-repo:1" }],
+  "claudeIndexLines": [
+    "- The organisation's brand repository: it exports brand assets to the product websites with the brand-export App, whose key is held only here."
+  ],
+  "screening": []
+}

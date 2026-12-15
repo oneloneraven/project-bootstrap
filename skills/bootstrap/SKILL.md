@@ -151,6 +151,10 @@ needs is missing.
      baseline of one zone shared by several apps, with no Worker; it needs
      none of the app modules and rules out `cloudflare-opentofu` and
      `cloudflare-identity`);
+     and `brand-repo` for the organisation's brand repository, which
+     exports brand assets to the product websites with the brand-export
+     App (it renders no files, so an existing brand repository adopts it
+     as "Adopting a module in an existing repository" describes);
    - whether the repository releases anything (`releases`, default yes).
      Ask it before the modules. Answer no only for a content repository: a
      brand kit, private documentation, anything nothing consumes as a
