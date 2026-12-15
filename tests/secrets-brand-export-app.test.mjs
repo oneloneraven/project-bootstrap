@@ -87,7 +87,7 @@ test("it accepts an installation on the brand repository and its websites, and l
   const { deps, opened, done } = harness();
   await runStep(ctx(), deps);
   await done();
-  assert.ok(opened.includes("https://github.com/apps/one-org-brand-export/installations/new"));
+  assert.deepEqual(opened.filter(url => !url.startsWith("http://127.0.0.1")), ["https://github.com/apps/one-org-brand-export/installations/new"]);
   assert.match(deps.logs.join("\n"), /installed on one-org\/one-org-brand, one-org\/deaftly-website, one-org\/one-org-website/);
 });
 
