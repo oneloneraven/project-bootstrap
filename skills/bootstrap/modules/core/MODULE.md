@@ -345,6 +345,32 @@ the App in Pass, doesn't create a second one, and sends the stored key again.
 GitHub has no API to make a new App key, so `--rotate` only explains the
 by-hand route.
 
+### Engage's Promote GitHub App
+
+Engage (the One Lone Raven Core Suite's command console) starts a project's
+Promote workflow through its own GitHub App. It isn't part of a new project's
+checklist; the maintainer runs it once, from the Engage project.
+
+**Do:** run
+`node <skill dir>/scripts/secrets.mjs engage-promote-app <Engage project dir>`.
+It opens the page to create `<owner>-engage-promote` (Actions write and
+Metadata read; no events; webhook off), stores the key in Proton Pass (in a
+folder named after the owner), converts it to PKCS#8 in process and sets the
+Worker secret `PROMOTE_APP_PRIVATE_KEY` with
+`pnpm exec wrangler secret put PROMOTE_APP_PRIVATE_KEY --env production` in
+the project directory, with the key on stdin. It then waits for the install:
+choose **Only select repositories**, because the step refuses an installation
+on all repositories, and lists the repositories the installation covers. Each
+project with a beta is added to it by its own manual step
+(`cloudflare-opentofu:10`). The step prints the App id, which goes to the
+agent for the Worker variable `PROMOTE_APP_ID`; it never edits
+`wrangler.jsonc`.
+
+If wrangler fails, run `pnpm exec wrangler login` and re-run: the step finds
+the App in Pass, doesn't create a second one, and sends the stored key again.
+GitHub has no API to make a new App key, so `--rotate` only explains the
+by-hand route.
+
 ### Coraxia's broker token
 
 Coraxia's broker mints short-lived Cloudflare tokens from a parent account

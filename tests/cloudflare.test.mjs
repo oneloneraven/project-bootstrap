@@ -27,6 +27,10 @@ test("beta adds a beta environment, its DNS record and the promote workflow", ()
   assert.match(read(withBeta, ".github/workflows/deploy.yml"), /--env beta/);
 });
 
+test("the promote workflow names each run after its tag, and the expression survives rendering", () => {
+  assert.ok(read(withBeta, ".github/workflows/promote.yml").split("\n").includes("run-name: Promote ${{ inputs.tag }}"));
+});
+
 test("without beta there is no beta environment and tags deploy to production", () => {
   assert.equal(jsonc(read(noBeta, "wrangler.jsonc")).env.beta, undefined);
   assert.ok(!existsSync(join(noBeta, "infra/dns-beta.tf")));
