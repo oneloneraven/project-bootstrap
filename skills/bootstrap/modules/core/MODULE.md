@@ -337,8 +337,8 @@ folder named after the owner), converts it to PKCS#8 in process and sets the
 Worker secret `GITHUB_APP_PRIVATE_KEY` with
 `pnpm exec wrangler secret put GITHUB_APP_PRIVATE_KEY --env production` in
 the project directory, with the key on stdin. It then waits for the install:
-choose **All repositories**. It prints the App id, which goes to the agent
-for `GITHUB_APP_ID`; the step never edits `wrangler.jsonc`.
+choose **All repositories**. It prints the App's client id, which goes to the agent
+for `GITHUB_APP_CLIENT_ID`; the step never edits `wrangler.jsonc`.
 
 If wrangler fails, run `pnpm exec wrangler login` and re-run: the step finds
 the App in Pass, doesn't create a second one, and sends the stored key again.
@@ -362,8 +362,8 @@ the project directory, with the key on stdin. It then waits for the install:
 choose **Only select repositories**, because the step refuses an installation
 on all repositories, and lists the repositories the installation covers. Each
 project with a beta is added to it by its own manual step
-(`cloudflare-opentofu:10`). The step prints the App id, which goes to the
-agent for the Worker variable `PROMOTE_APP_ID`; it never edits
+(`cloudflare-opentofu:10`). The step prints the App's client id, which goes to the
+agent for the Worker variable `PROMOTE_APP_CLIENT_ID`; it never edits
 `wrangler.jsonc`.
 
 If wrangler fails, run `pnpm exec wrangler login` and re-run: the step finds

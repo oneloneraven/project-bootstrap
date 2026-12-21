@@ -105,12 +105,12 @@ test("the key is stored in the owner's Pass folder first, and nothing logs it", 
   assertItemReasons(deps, { naming: ["Coraxia App", "one-org"] });
 });
 
-test("it prints the App id for the agent, asks for All repositories and checks it", async () => {
+test("it prints the App client id for the agent, asks for All repositories and checks it", async () => {
   const { deps, opened, done } = harness();
   await runStep(ctx(), deps);
   await done();
   assert.deepEqual(opened.filter(url => !url.startsWith("http://127.0.0.1")), ["https://github.com/apps/one-org-coraxia/installations/new"]);
-  assert.match(deps.logs.join("\n"), /App id is 8\. Give it to the agent to set as GITHUB_APP_ID/);
+  assert.match(deps.logs.join("\n"), /App client id is Iv1\.coraxia\. Give it to the agent to set as GITHUB_APP_CLIENT_ID/);
 });
 
 test("it fails on a narrower installation, and when the App is never installed", async () => {
@@ -145,7 +145,7 @@ test("a rerun doesn't create a second App: it re-sends the stored key and re-che
   const [put] = wranglerCalls(deps);
   assert.equal(put.input, toPkcs8(privateKey));
   assert.match(deps.logs.join("\n"), /not creating a second one/);
-  assert.match(deps.logs.join("\n"), /App id is 8/);
+  assert.match(deps.logs.join("\n"), /App client id is Iv1\.coraxia/);
 });
 
 test("a rerun stops when the stored App has gone from GitHub", async () => {
