@@ -504,6 +504,22 @@ infra plan needs it.
 **Expected:** `BETTERSTACK_API_TOKEN` is listed. After step 1, the
 `uptime_monitor_id` output names the monitor, and Better Stack shows it up.
 
+### cloudflare-opentofu:10 Add this repository to the Engage Promote App
+
+Only with `beta`.
+
+**Why:** Engage starts Promote through the `<owner>-engage-promote` App, which
+can only act on repositories its installation includes.
+
+**Do:** GitHub → **Settings** → **Applications** → **Installed GitHub Apps** →
+`<owner>-engage-promote` → **Configure**. Under **Repository access** keep
+**Only select repositories** and add this repository. The App itself is
+created once by `engage-promote-app` (core, "Engage's Promote GitHub App").
+
+**Verify:** no API check is available to Claude, so ask the user to open the
+App's installation settings and confirm.
+**Expected:** the installation's repository list includes this repository.
+
 ## 6. Standards
 
 `templates/standards-fragment.md`, rendered as "Cloudflare and OpenTofu".
