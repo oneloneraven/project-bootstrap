@@ -107,13 +107,13 @@ test("the key is stored in the owner's Pass folder first, and nothing logs it", 
   assertItemReasons(deps, { naming: ["Engage Promote App", "one-org"] });
 });
 
-test("it prints the App id for the agent, asks for selected repositories and checks it", async () => {
+test("it prints the App client id for the agent, asks for selected repositories and checks it", async () => {
   const { deps, opened, done } = harness();
   await runStep(ctx(), deps);
   await done();
   assert.deepEqual(opened.filter(url => !url.startsWith("http://127.0.0.1")), ["https://github.com/apps/one-org-engage-promote/installations/new"]);
   assert.match(deps.logs.join("\n"), /installed on one-org\/project-a, one-org\/project-b/);
-  assert.match(deps.logs.join("\n"), /App id is 8\. Give it to the agent to set as the Worker variable PROMOTE_APP_ID/);
+  assert.match(deps.logs.join("\n"), /App client id is Iv1\.promote\. Give it to the agent to set as the Worker variable PROMOTE_APP_CLIENT_ID/);
 });
 
 test("it fails on an all-repositories installation, and when the App is never installed", async () => {
@@ -148,7 +148,7 @@ test("a rerun doesn't create a second App: it re-sends the stored key and re-che
   const [put] = wranglerCalls(deps);
   assert.equal(put.input, toPkcs8(privateKey));
   assert.match(deps.logs.join("\n"), /not creating a second one/);
-  assert.match(deps.logs.join("\n"), /App id is 8/);
+  assert.match(deps.logs.join("\n"), /App client id is Iv1\.promote/);
 });
 
 test("a rerun stops when the stored App has gone from GitHub", async () => {

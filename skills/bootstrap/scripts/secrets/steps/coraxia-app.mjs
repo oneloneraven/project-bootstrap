@@ -32,15 +32,14 @@ async function checkInstallation(ctx, deps, app, { pollIntervalMs, pollLimitMs }
   deps.log(`The Coraxia App is installed on all of ${ctx.owner}'s repositories.`);
 }
 
-function finish(deps, id) {
-  deps.log(`The Coraxia App id is ${id}. Give it to the agent to set as GITHUB_APP_ID.`);
+function finish(deps, clientId) {
+  deps.log(`The Coraxia App client id is ${clientId}. Give it to the agent to set as GITHUB_APP_CLIENT_ID.`);
 }
 
 async function resume(ctx, deps, vault, itemId, options) {
   deps.log("The Coraxia App already exists in Pass: not creating a second one. Re-sending its key to the Worker and re-checking the installation.");
   const pem = await vault.field(itemId, "private key");
   const clientId = await vault.field(itemId, "client id");
-  const id = await vault.field(itemId, "App id");
   const htmlUrl = await vault.field(itemId, "App URL").catch(() => "");
   const existing = await fetchApp(deps, { clientId, pem });
   if (!existing.ok) throw new Error(`The Coraxia App in Pass no longer exists on GitHub (HTTP ${existing.status}): move the Pass item to the bin, then re-run`);
@@ -50,7 +49,7 @@ async function resume(ctx, deps, vault, itemId, options) {
     deps.openUrl(`${htmlUrl}/installations/new`);
   }
   await checkInstallation(ctx, deps, { clientId, pem }, options);
-  finish(deps, id);
+  finish(deps, clientId);
 }
 
 async function run(ctx, deps, { vault, rotate, pollIntervalMs, pollLimitMs }) {
@@ -87,7 +86,7 @@ async function run(ctx, deps, { vault, rotate, pollIntervalMs, pollLimitMs }) {
   deps.log(`Install the App on ${ctx.owner}: choose "All repositories".`);
   deps.openUrl(`${app.htmlUrl}/installations/new`);
   await checkInstallation(ctx, deps, app, options);
-  finish(deps, app.id);
+  finish(deps, app.clientId);
 }
 
 export default { name: "coraxia-app", secrets: () => [], folder: ctx => ctx.owner, run };
