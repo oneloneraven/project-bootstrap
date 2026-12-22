@@ -260,7 +260,10 @@ test("the release-label check is never cancelled, so a re-run can't leave its ne
 test("the label check skips drafts under a name that isn't the required check's", () => {
   const text = read(renders.core, ".github/workflows/require-release-label.yml");
   assert.match(text, /^ {4}name: \$\{\{ github\.event\.pull_request\.draft && 'check-label \(draft\)' \|\| 'check-label' \}\}$/m);
-  assert.match(text, /^ {4}if: github\.event\.pull_request\.draft == false$/m);
+  assert.doesNotMatch(text, /^ {4}if:/m, "GitHub doesn't evaluate a skipped job's name");
+  const steps = text.split("    steps:\n")[1].split(/^(?= {6}- )/m);
+  assert.ok(steps.length >= 3);
+  for (const step of steps) assert.match(step, /^ {8}if: github\.event\.pull_request\.draft == false/m, step);
 });
 
 for (const [name, key] of [["beta", "cfBeta"], ["no beta", "cfNoBeta"]]) {
