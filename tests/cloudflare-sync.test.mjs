@@ -116,12 +116,12 @@ for (const item of cases) {
 
 const refsLine = text => text.slice(text.indexOf("1. The deploy environments"), text.indexOf("## 5. Manual steps"));
 
-test("the module doc gives production the main branch whenever admin or turnstile is on", () => {
+test("the module doc gives production the main branch whenever a beta, admin or turnstile is on", () => {
   const section = refsLine(moduleFile("MODULE.md"));
-  assert.match(section, /`production`: `main` and tags `v\*` with `admin` or `turnstile`/);
-  assert.match(section, /tags\s+`v\*` only with neither/);
-  assert.match(section, /`\["branch:main","tag:v\*"\]` for\s+`production` with `admin` or `turnstile`/);
-  assert.match(section, /`\["tag:v\*"\]` for `production`\s+with neither and for `beta`/);
+  assert.match(section, /`production`: `main` and tags `v\*` with a beta, `admin` or `turnstile`/);
+  assert.match(section, /tags `v\*`\s+only with none of them/);
+  assert.match(section, /`\["branch:main","tag:v\*"\]` for\s+`production` with a beta, `admin` or `turnstile`/);
+  assert.match(section, /`\["tag:v\*"\]` for `production`\s+with none of them and for `beta`/);
 });
 
 test("the workflow is declared for admin or turnstile", () => {

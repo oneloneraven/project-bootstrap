@@ -182,7 +182,7 @@ test("environments are created on every plan and each is verified after creation
   assert.match(config, /repos\/\$R\/environments\/<env>\/deployment-branch-policies --jq/);
   assert.ok(config.includes('["branch:main"]'));
   const deploy = section(moduleDoc, "## 4. GitHub configuration");
-  for (const expected of ['["branch:main","tag:v*"]', '["tag:v*"]', "with `admin` or `turnstile`", "with neither"]) assert.ok(deploy.includes(expected), expected);
+  for (const expected of ['["branch:main","tag:v*"]', '["tag:v*"]', "with a beta, `admin` or `turnstile`", "with none of them"]) assert.ok(deploy.includes(expected), expected);
 });
 
 test("the repository-level fallback is conditional on the check failing", () => {

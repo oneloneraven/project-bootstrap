@@ -550,6 +550,7 @@
         {
           "ref": "branch:main",
           "when": [
+            "beta",
             "admin",
             "turnstile"
           ]

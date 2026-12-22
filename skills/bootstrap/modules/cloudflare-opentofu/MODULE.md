@@ -315,13 +315,15 @@ After `cloudflare-tofu-base`'s configuration. Steps `github:cloudflare-opentofu:
 
 1. The deploy environments, each limited to the refs that may deploy from
    it, created and verified as in `github:cloudflare-tofu-base:1`:
-   - `production`: `main` and tags `v*` with `admin` or `turnstile` ("Sync
-     Worker secrets" runs from `main`), or tags `v*` only with neither;
+   - `production`: `main` and tags `v*` with a beta, `admin` or `turnstile`
+     (with a beta, for projects whose promote still runs from `main`; with
+     `admin` or `turnstile`, "Sync Worker secrets" runs from it), or tags
+     `v*` only with none of them;
    - `beta` (beta only): tags `v*`.
 
    Verify each one's expected refs: `["branch:main","tag:v*"]` for
-   `production` with `admin` or `turnstile`, `["tag:v*"]` for `production`
-   with neither and for `beta`. If one fails, follow the fallback in
+   `production` with a beta, `admin` or `turnstile`, `["tag:v*"]` for `production`
+   with none of them and for `beta`. If one fails, follow the fallback in
    `github:cloudflare-tofu-base:1`, recording it as skipped under
    `github:cloudflare-opentofu:1`.
 
