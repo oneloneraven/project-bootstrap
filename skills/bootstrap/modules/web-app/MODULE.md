@@ -22,7 +22,7 @@ None.
   `.github/workflows/test.yml` (replaces js-toolchain's: the same `lint`,
   `typecheck` and `test` jobs, plus the browser runs; the Safari run is for
   public repos only, as macOS minutes are billed at ten times the Linux rate
-  on private ones),
+  on private ones), `.github/scripts/browser-scope.mjs`,
   `.github/workflows/release-artefacts.yml` (when a release is published,
   builds it and attaches `dist/` as `<slug>-dist.zip`),
   `.claude/launch.json`. `wdio.conf.js` starts the server with
@@ -38,6 +38,14 @@ to every green PR. The required checks `e2e` and `e2e-safari` are small jobs
 that need the quick checks and the browser run, and fail with the reason when
 the run was skipped, because a skipped required check would pass. The shared
 jobs stay identical to js-toolchain's, which a render test enforces.
+
+The `scope` job skips the browser runs when a pull request only changes files
+the app isn't built from: `docs/`, `infra/`, root Markdown, `.claude/`,
+`.bootstrap/`, and `.github/` apart from `test.yml`, the actions and the
+scripts it uses. Anything not listed runs every browser. `e2e` and
+`e2e-safari` still report: they pass when `scope` says nothing is affected,
+and fail when `scope` itself fails. If a project builds its app from one of
+those paths, take it off the list in `browser-scope.mjs`.
 
 **Scaffold:** as js-toolchain's (install, then format).
 

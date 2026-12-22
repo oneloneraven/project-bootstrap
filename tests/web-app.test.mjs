@@ -1,12 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { brokenLinks, files, renderReal } from "./helpers.mjs";
 
 const dest = renderReal(["web-app"]);
 const jsDest = renderReal(["js-toolchain"]);
 const read = path => readFileSync(join(dest, path), "utf8");
+const { needsBrowsers } = await import(pathToFileURL(join(dest, ".github/scripts/browser-scope.mjs")).href);
 
 function jobs(text) {
   const body = text.slice(text.indexOf("\njobs:\n") + 7);
@@ -79,7 +82,7 @@ test("public repos run Safari on macOS as a required check", () => {
 
 test("private repos don't run Safari", () => {
   const privateTest = readFileSync(join(privateDest, ".github/workflows/test.yml"), "utf8");
-  assert.deepEqual(Object.keys(jobs(privateTest)), ["lint", "typecheck", "test", "e2e-run", "e2e"]);
+  assert.deepEqual(Object.keys(jobs(privateTest)), ["lint", "typecheck", "test", "scope", "e2e-run", "e2e"]);
   assert.ok(![...files(privateDest)].includes(".github/workflows/e2e-safari.yml"));
   const checks = JSON.parse(readFileSync(join(privateDest, ".bootstrap/github/ruleset.json"), "utf8")).rules.find(
     r => r.type === "required_status_checks",
@@ -104,14 +107,49 @@ test("web-app's test.yml keeps js-toolchain's lint, typecheck and test jobs iden
 
 test("the e2e jobs wait for lint and typecheck, and the required checks fail with a reason when gated", () => {
   const combined = jobs(read(".github/workflows/test.yml"));
-  for (const run of ["e2e-run", "e2e-safari-run"]) assert.match(combined[run], /needs: \[lint, typecheck\]/, run);
+  for (const run of ["e2e-run", "e2e-safari-run"]) assert.match(combined[run], /needs: \[scope, lint, typecheck\]\n {4}if: needs\.scope\.outputs\.run == 'true'/, run);
   assert.doesNotMatch(combined["e2e-run"], /needs:.*\btest\b/);
   for (const [check, run] of [["e2e", "e2e-run"], ["e2e-safari", "e2e-safari-run"]]) {
     assert.match(combined[check], /if: \$\{\{ !cancelled\(\) \}\}/, check);
-    assert.match(combined[check], new RegExp(`needs: \\[lint, typecheck, ${run}\\]`), check);
+    assert.match(combined[check], new RegExp(`needs: \\[scope, lint, typecheck, ${run}\\]`), check);
     assert.match(combined[check], /::error::.*did not run because a quick check failed/, check);
     assert.match(combined[check], /exit 1/, check);
   }
+});
+
+const gate = (text, check) => jobs(text)[check].split("        run: |\n")[1].replace(/^ {10}/gm, "");
+const runGate = (script, env) => spawnSync("bash", ["-e", "-c", script], { env: { ...process.env, LINT: "success", TYPECHECK: "success", SCOPE: "success", NEEDED: "true", RUN: "success", ...env }, encoding: "utf8" });
+
+test("the required browser checks pass only when the browsers passed or scope says they aren't needed", () => {
+  const text = read(".github/workflows/test.yml");
+  for (const check of ["e2e", "e2e-safari"]) {
+    const script = gate(text, check);
+    const status = env => runGate(script, env).status;
+    assert.equal(status({}), 0, check);
+    assert.equal(status({ NEEDED: "false", RUN: "skipped" }), 0, check);
+    assert.equal(status({ RUN: "failure" }), 1, check);
+    assert.equal(status({ RUN: "skipped" }), 1, check);
+    assert.equal(status({ NEEDED: "", RUN: "skipped" }), 1, check);
+    assert.equal(status({ SCOPE: "failure", NEEDED: "", RUN: "skipped" }), 1, check);
+    assert.equal(status({ LINT: "failure", NEEDED: "false", RUN: "skipped" }), 1, check);
+  }
+});
+
+test("browser tests are skipped only for files the app isn't built from", () => {
+  for (const files of [["docs/workflow.md"], ["README.md", "infra/main.tf"], [".github/workflows/require-release-label.yml", "docs/workflow.md"], [".claude/launch.json", ".bootstrap/record.json"]]) {
+    assert.equal(needsBrowsers(files), false, files.join(", "));
+  }
+  for (const file of ["src/main.js", "pnpm-lock.yaml", "package.json", "test/fixtures/a.json", "views/help/a.md", "new-input/x", ".github/workflows/test.yml", ".github/actions/setup-node-pnpm/action.yml", ".github/scripts/browser-scope.mjs"]) {
+    assert.equal(needsBrowsers(["docs/workflow.md", file]), true, file);
+  }
+  assert.equal(needsBrowsers([]), true, "an empty list means the files couldn't be read");
+  assert.equal(needsBrowsers(Array(3000).fill("docs/a.md")), true, "GitHub's list may be cut short");
+});
+
+test("the rendered scope script prints the decision for the workflow to read", () => {
+  const run = spawnSync("node", [".github/scripts/browser-scope.mjs"], { cwd: dest, input: "docs/a.md\n", encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /^run=false$/m);
 });
 
 test("every required check still has a job of that name and no separate e2e workflow remains", () => {

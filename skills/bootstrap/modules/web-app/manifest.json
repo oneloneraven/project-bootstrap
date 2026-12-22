@@ -36,6 +36,10 @@
       "to": ".github/workflows/release-artefacts.yml"
     },
     {
+      "from": "templates/github/scripts/browser-scope.mjs",
+      "to": ".github/scripts/browser-scope.mjs"
+    },
+    {
       "from": "templates/github/workflows/test.yml",
       "to": ".github/workflows/test.yml",
       "when": "!private"

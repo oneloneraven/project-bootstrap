@@ -10,6 +10,9 @@ browser support, loading, empty and error states, and accessibility.
 - **Browser runs wait for lint and typecheck.** The `e2e` and `e2e-safari`
   checks fail with a reason if a quick check failed, rather than passing as
   skipped. Superseded pull request runs are cancelled.
+- **Browser runs are skipped when the app can't be affected,** such as a
+  docs-only change. `.github/scripts/browser-scope.mjs` lists the paths that
+  don't count; take one off if the app starts being built from it.
 - **Safari runs only specs tagged `@safari`.** Safari on GitHub's macOS
   runners opens no WebDriver BiDi session, so a spec that uses BiDi
   (`browser.mock`, `emulate`, `setViewport`, `parallelMode`, per-user-context
