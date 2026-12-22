@@ -71,8 +71,12 @@ item is step `github:core:<n>`. The JSON payloads are rendered into
 the security features a private repo can't use).
 
 1. Repo settings: `gh api -X PATCH repos/$R --input .bootstrap/github/repo-settings.json`.
-2. Private vulnerability reporting (public repos only):
-   `gh api -X PUT repos/$R/private-vulnerability-reporting`.
+2. Private vulnerability reporting and Dependabot alerts (public repos only):
+   `gh api -X PUT repos/$R/private-vulnerability-reporting`, then
+   `gh api -X PUT repos/$R/vulnerability-alerts`. If the second is refused
+   because an enforced security configuration controls it, check the alerts
+   with `gh api repos/$R/vulnerability-alerts -i`: 204 is on, and 404 is off.
+   If they're off, stop and tell the user.
 3. Labels: for each entry in `.bootstrap/github/labels.json`,
    `gh label create "<name>" --repo $R --color <color> --description "<description>"`.
    With `releases` false the file is an empty list: there is nothing to
