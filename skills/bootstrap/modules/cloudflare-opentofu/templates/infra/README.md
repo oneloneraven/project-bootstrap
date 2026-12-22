@@ -90,8 +90,8 @@ gitignored.
 1. Run "Bootstrap OpenTofu state bucket".
 2. Run "Infra" to recreate everything managed here.
 3. Set the Worker secrets again, per environment.
-4. Redeploy the latest release: run "Deploy" from its tag (and "Promote to
-   production" where there's a beta).
+4. Redeploy the latest release: run "Deploy" from its tag (and then
+   "Promote to production", also from its tag, where there's a beta).
 
 ## Teardown
 

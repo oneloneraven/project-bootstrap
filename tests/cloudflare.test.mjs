@@ -31,6 +31,30 @@ test("the promote workflow names each run after its tag, and the expression surv
   assert.ok(read(withBeta, ".github/workflows/promote.yml").split("\n").includes("run-name: Promote ${{ inputs.tag }}"));
 });
 
+test("with a beta, a release is a pre-release until Promote has deployed it to production", () => {
+  const create = dir => read(dir, ".github/workflows/release.yml").split("\n").find(line => line.includes("gh release create"));
+  assert.match(create(withBeta), / --notes-file "\$RUNNER_TEMP\/notes\.md" --prerelease \\$/);
+  assert.match(create(noBeta), / --notes-file "\$RUNNER_TEMP\/notes\.md" \\$/);
+  const promote = read(withBeta, ".github/workflows/promote.yml");
+  const [deploy, mark] = promote.split("\n  mark-released:\n");
+  assert.match(mark, /^    needs: promote$/m);
+  assert.match(mark, /gh release edit "\$TAG" --repo "\$GITHUB_REPOSITORY" --prerelease=false --latest/);
+  assert.match(mark, /^      contents: write$/m);
+  assert.doesNotMatch(mark, /id-token/);
+  assert.doesNotMatch(deploy, /contents: write/);
+});
+
+test("Promote only runs on the tag it promotes", () => {
+  const promote = read(withBeta, ".github/workflows/promote.yml");
+  assert.match(promote, /REF: \$\{\{ github\.ref \}\}/);
+  assert.match(promote, /\[ "\$REF" != "refs\/tags\/\$TAG" \]/);
+});
+
+test("the versioning doc explains pre-releases only where there's a beta", () => {
+  assert.match(read(withBeta, "docs/versioning.md"), /pre-release/);
+  assert.doesNotMatch(read(noBeta, "docs/versioning.md"), /pre-release/);
+});
+
 test("without beta there is no beta environment and tags deploy to production", () => {
   assert.equal(jsonc(read(noBeta, "wrangler.jsonc")).env.beta, undefined);
   assert.ok(!existsSync(join(noBeta, "infra/dns-beta.tf")));

@@ -29,8 +29,8 @@ export function environmentsFor(ctx, tokenName) {
   const entry = (...rules) => rules.filter(([file]) => has(file)).map(([file, ref, events]) => ({ path: `.github/workflows/${file}`, ref, ...(events && { events }) }));
   if (tokenName === "Deploy") {
     const production = beta
-      ? entry(["promote.yml", MAIN], ["sync-worker-secrets.yml", MAIN])
-      : entry(["deploy.yml", TAGS], ["promote.yml", MAIN], ["sync-worker-secrets.yml", MAIN]);
+      ? entry(["promote.yml", TAGS], ["sync-worker-secrets.yml", MAIN])
+      : entry(["deploy.yml", TAGS], ["promote.yml", TAGS], ["sync-worker-secrets.yml", MAIN]);
     return [
       { environment: "production", workflows: production },
       ...(beta ? [{ environment: "beta", workflows: entry(["deploy.yml", TAGS]) }] : []),

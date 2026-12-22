@@ -65,8 +65,9 @@ repository's own `apps` and `widgets` lists in `infra/terraform.tfvars.json`.
   With a beta, the beta hostname is `<app_subdomain>-beta.<zone>`.
 - **`beta`** (yes or no): with a beta, each release tag deploys to
   `beta.<zone>` and a person promotes a chosen tag to production with
-  "Promote to production". Without one, each tag deploys straight to
-  production.
+  "Promote to production". Its GitHub Release is a pre-release until then, so
+  the latest release is always what's in production. Without one, each tag
+  deploys straight to production.
 - **`admin`** (yes or no): whether the app has an admin section for its
   owner. If yes, the module adds the admin hostname, its Worker route, the
   Access vars and an owner check in the Worker (with `run_worker_first`, so
@@ -315,8 +316,9 @@ After `cloudflare-tofu-base`'s configuration. Steps `github:cloudflare-opentofu:
 1. The deploy environments, each limited to the refs that may deploy from
    it, created and verified as in `github:cloudflare-tofu-base:1`:
    - `production`: `main` and tags `v*` with a beta, `admin` or `turnstile`
-     (with a beta, promote runs from `main`; with `admin` or `turnstile`, so
-     does "Sync Worker secrets"), or tags `v*` only with none of them;
+     (with a beta, for projects whose promote still runs from `main`; with
+     `admin` or `turnstile`, "Sync Worker secrets" runs from it), or
+     tags `v*` only with none of them;
    - `beta` (beta only): tags `v*`.
 
    Verify each one's expected refs: `["branch:main","tag:v*"]` for

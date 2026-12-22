@@ -37,5 +37,5 @@ write a review from the [post-incident review template](post-incident-review.md)
 
 | Lever | What it does | How |
 |---|---|---|
-| Roll back | Redeploys an earlier tag | Run the deploy (or promote) workflow with the earlier tag |
+| Roll back | Redeploys an earlier tag | Run the deploy (or promote) workflow from the earlier tag |
 | Rotate a secret | Replaces a leaked credential | Revoke it at the source, then set the new value everywhere it's used |

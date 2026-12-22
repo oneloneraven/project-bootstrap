@@ -50,13 +50,14 @@ test("the action's commit lives in one constant, and every covered workflow rend
   }
 });
 
-test("every covered workflow's every job gets id-token write and the credential action as its first step", () => {
+test("every covered workflow's every deploying job gets id-token write and the credential action as its first step", () => {
   for (const [name, dir] of Object.entries(renders)) {
     assert.ok(covered(dir).length >= (name === "zone" ? 2 : 3), name);
     for (const file of covered(dir)) {
       const workflow = parse(dir, file);
       for (const [jobName, job] of Object.entries(workflow.jobs)) {
         if (file.endsWith("infra.yml") && jobName === "provider") continue;
+        if (file === "promote.yml" && jobName === "mark-released") continue;
         const where = `${name} ${file} ${jobName}`;
         assert.equal(job.permissions?.["id-token"], "write", where);
         assert.equal(job.permissions?.contents, "read", where);
