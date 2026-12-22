@@ -10,6 +10,8 @@ permissions:
 
 jobs:
   check-label:
+    # A skipped check counts as passing, so a draft's skip must not carry the required name.
+    name: ${{ github.event.pull_request.draft && 'check-label (draft)' || 'check-label' }}
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-26.04
     steps:

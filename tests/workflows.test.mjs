@@ -257,6 +257,12 @@ test("the release-label check is never cancelled, so a re-run can't leave its ne
   assert.doesNotMatch(text, /^concurrency:/m);
 });
 
+test("the label check skips drafts under a name that isn't the required check's", () => {
+  const text = read(renders.core, ".github/workflows/require-release-label.yml");
+  assert.match(text, /^ {4}name: \$\{\{ github\.event\.pull_request\.draft && 'check-label \(draft\)' \|\| 'check-label' \}\}$/m);
+  assert.match(text, /^ {4}if: github\.event\.pull_request\.draft == false$/m);
+});
+
 for (const [name, key] of [["beta", "cfBeta"], ["no beta", "cfNoBeta"]]) {
   test(`infra.yml has a boolean allow_deletes input that defaults to false ${name}`, () => {
     const infra = read(renders[key], ".github/workflows/infra.yml");
