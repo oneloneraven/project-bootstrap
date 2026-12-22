@@ -110,7 +110,7 @@ export function generateStandard(modulesDir = MODULES_DIR) {
       ruleset,
       tagRuleset,
       settings,
-      securityFeatures: { public: [...enabledFeatures(settings.public), "private_vulnerability_reporting"], private: enabledFeatures(settings.private) },
+      securityFeatures: { public: [...enabledFeatures(settings.public), "private_vulnerability_reporting", "dependabot_alerts"], private: enabledFeatures(settings.private) },
       actionsPermissions: readJson(join(templates, "actions-permissions.json")),
       labels: readJson(join(templates, "labels.json")).map(label => ({ ...label, when: "releases" })),
       environments: byModule(manifests, "environments"),

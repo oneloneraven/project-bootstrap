@@ -524,7 +524,8 @@
         "secret_scanning",
         "secret_scanning_push_protection",
         "dependabot_security_updates",
-        "private_vulnerability_reporting"
+        "private_vulnerability_reporting",
+        "dependabot_alerts"
       ]
     },
     "settings": {

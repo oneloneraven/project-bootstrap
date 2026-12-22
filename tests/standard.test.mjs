@@ -56,6 +56,8 @@ test("expected values come from core's templates", () => {
   assert.deepEqual(standard.expected.securityFeatures.private, []);
   assert.ok(standard.expected.securityFeatures.public.includes("private_vulnerability_reporting"));
   assert.match(moduleDoc("core"), /private-vulnerability-reporting/);
+  assert.ok(standard.expected.securityFeatures.public.includes("dependabot_alerts"));
+  assert.match(moduleDoc("core"), /gh api -X PUT repos\/\$R\/vulnerability-alerts/);
   assert.deepEqual(standard.expected.actionsPermissions, { default_workflow_permissions: "read", can_approve_pull_request_reviews: false });
   assert.match(moduleDoc("core"), /actions\/permissions\/workflow --input \.bootstrap\/github\/actions-permissions\.json/);
 });
