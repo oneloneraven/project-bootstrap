@@ -45,6 +45,14 @@
     }
   },
   "fragments": {
+    "release_prerelease": {
+      "path": "templates/fragments/release-prerelease.txt",
+      "when": "beta"
+    },
+    "versioning_beta": {
+      "path": "templates/fragments/versioning-beta.md",
+      "when": "beta"
+    },
     "claude_release_line": {
       "path": "templates/fragments/claude-release-line.md",
       "when": "releases"

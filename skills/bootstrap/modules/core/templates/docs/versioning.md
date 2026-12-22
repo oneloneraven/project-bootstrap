@@ -49,7 +49,7 @@ The tag is pushed with a short-lived token from the release GitHub App,
 because a push made with the default `GITHUB_TOKEN` doesn't trigger other
 workflows. The workflow never pushes to `main`, so branch protection is
 unaffected. `workflow_dispatch` remains as a manual override.
-
+{{fragment_versioning_beta}}
 ## What's new
 
 Release notes are the lines under the PR's "What's new" heading, one plain
