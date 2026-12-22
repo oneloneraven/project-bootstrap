@@ -317,8 +317,8 @@ After `cloudflare-tofu-base`'s configuration. Steps `github:cloudflare-opentofu:
    it, created and verified as in `github:cloudflare-tofu-base:1`:
    - `production`: `main` and tags `v*` with a beta, `admin` or `turnstile`
      (with a beta, for projects whose promote still runs from `main`; with
-     `admin` or `turnstile`, "Sync Worker secrets" runs from it), or tags
-     `v*` only with none of them;
+     `admin` or `turnstile`, "Sync Worker secrets" runs from it), or
+     tags `v*` only with none of them;
    - `beta` (beta only): tags `v*`.
 
    Verify each one's expected refs: `["branch:main","tag:v*"]` for
