@@ -279,6 +279,24 @@
       "when": "releases"
     },
     {
+      "from": "templates/github/scripts/coverage-summary.mjs",
+      "to": ".github/scripts/coverage-summary.mjs",
+      "when": [
+        "module:js-toolchain",
+        "module:python-toolchain",
+        "module:android-toolchain"
+      ]
+    },
+    {
+      "from": "templates/github/actions/coverage-summary/action.yml",
+      "to": ".github/actions/coverage-summary/action.yml",
+      "when": [
+        "module:js-toolchain",
+        "module:python-toolchain",
+        "module:android-toolchain"
+      ]
+    },
+    {
       "from": "templates/github/scripts/check-public-pages.mjs",
       "to": ".github/scripts/check-public-pages.mjs"
     },

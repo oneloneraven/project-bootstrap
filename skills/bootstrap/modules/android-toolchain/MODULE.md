@@ -30,7 +30,7 @@ Nothing beyond core. It conflicts with `js-toolchain`, `python-toolchain`,
 ## 3. Files
 
 - Tooling (initial commit): `settings.gradle.kts`, `build.gradle.kts`
-  (Spotless with the ktlint rules, detekt), `gradle.properties`,
+  (Spotless with the ktlint rules, detekt, Kover), `gradle.properties`,
   `gradle/libs.versions.toml`, the Gradle wrapper (`gradlew`, `gradlew.bat`,
   `gradle/wrapper/`), `.editorconfig`, `config/detekt/detekt.yml`,
   `core/build.gradle.kts` (pure Kotlin, explicit API, Android Lint),
@@ -38,7 +38,7 @@ Nothing beyond core. It conflicts with `js-toolchain`, `python-toolchain`,
   37, R8, lint, Robolectric, Roborazzi, signing from environment variables,
   `versionName` and `versionCode` from `-PappVersion`),
   `app/proguard-rules.pro`, `.github/workflows/test.yml` (one `check` job
-  running `./gradlew check`), `.github/workflows/release-artefacts.yml` (when
+  running `./gradlew check` and showing the coverage), `.github/workflows/release-artefacts.yml` (when
   a release is published, builds the signed APK in the `release`
   environment, verifies its signature and attaches it as
   `<slug>-<version>.apk`), `.github/dependabot.yml` (replaces core's, adding

@@ -7,8 +7,15 @@ and the APK's size and startup.
 
 - **One entry point.** `./gradlew check` runs Spotless (ktlint), detekt,
   Android Lint, the unit and Robolectric tests, the Roborazzi screenshot
-  comparison and a release build with R8. CI runs exactly that. Run it before
-  pushing.
+  comparison and a release build with R8. CI runs exactly that, and
+  measures coverage as it goes. Run it before pushing.
+- **Coverage is information, not a target.** Kover measures which code the
+  tests run. On a pull request, the summary of the `Test` run lists the added
+  or changed lines that no test runs, and the `coverage` artifact has the
+  whole report. For the same report locally, run
+  `./gradlew koverHtmlReportTested -Pcoverage`. A new module is only counted
+  once it has the same Kover setup as `:core` and a `kover(project(…))` line
+  in the root `build.gradle.kts`.
 - **Versions live in `gradle/libs.versions.toml`**, and the Gradle wrapper
   pins its distribution by checksum. Dependabot updates both. Build scripts
   never hard-code a version, and every repository is declared once in

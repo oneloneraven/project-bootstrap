@@ -71,7 +71,7 @@ test("CI pins its runner and runs the same tasks as development", () => {
 test("mise runs the lint, shell and test checks and git hooks are not configured", () => {
   const mise = read("mise.toml");
   assert.match(mise, /^locked = true$/m);
-  for (const command of ["uv run ruff check .", "uv run ruff format --check .", "shellcheck scripts/*.sh", "uv run pytest -q"]) {
+  for (const command of ["uv run ruff check .", "uv run ruff format --check .", "shellcheck scripts/*.sh", "uv run pytest -q --cov "]) {
     assert.ok(mise.includes(command), command);
   }
   assert.doesNotMatch(mise, /hooksPath/);

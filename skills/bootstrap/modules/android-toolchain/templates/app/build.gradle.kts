@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.roborazzi)
+    alias(libs.plugins.kover)
 }
 
 val appVersion = providers.gradleProperty("appVersion").orElse("0.0.0").get()
@@ -17,6 +18,14 @@ fun signingEnv(name: String): String =
     requireNotNull(providers.environmentVariable(name).orNull) {
         "$name must be set when ANDROID_KEYSTORE_PATH is"
     }
+
+// Measuring coverage slows the tests, so only runs with -Pcoverage do it.
+kover {
+    currentProject {
+        createVariant("tested") { add("debug") }
+        instrumentation { disabledForAll = !providers.gradleProperty("coverage").isPresent }
+    }
+}
 
 android {
     namespace = "{{application_id}}"

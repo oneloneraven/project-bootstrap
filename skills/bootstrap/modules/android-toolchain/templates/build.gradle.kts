@@ -8,6 +8,18 @@ plugins {
     alias(libs.plugins.roborazzi) apply false
     alias(libs.plugins.spotless)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.kover)
+}
+
+dependencies {
+    kover(project(":app"))
+    kover(project(":core"))
+}
+
+kover {
+    currentProject {
+        createVariant("tested") {}
+    }
 }
 
 val ktlintRules =

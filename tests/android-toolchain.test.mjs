@@ -51,7 +51,7 @@ test("the Gradle wrapper is the published jar, executable, and pinned by checksu
 
 test("versions live only in the catalog", () => {
   const catalog = read("gradle/libs.versions.toml");
-  for (const key of ["agp", "kotlin", "compose-bom", "robolectric", "roborazzi", "spotless", "ktlint", "detekt"]) {
+  for (const key of ["agp", "kotlin", "compose-bom", "robolectric", "roborazzi", "spotless", "ktlint", "detekt", "kover"]) {
     assert.match(catalog, new RegExp(`^${key} = "[\\d.]+"$`, "m"), key);
   }
   for (const script of ["build.gradle.kts", "app/build.gradle.kts", "core/build.gradle.kts", "settings.gradle.kts"]) {
@@ -96,13 +96,13 @@ test("the greeting and the app name are escaped for Kotlin and Android resources
   assert.ok(text("core/src/test/kotlin/org/example/sample/core/GreetingTest.kt").includes(String.raw`assertEquals("Hello from Sam's \"\$App\"", greeting("Sam's \"\$App\""))`));
 });
 
-test("CI runs exactly the Gradle check, with pinned actions and the open-source cache", () => {
+test("CI runs the Gradle check and measures its coverage, with pinned actions and the open-source cache", () => {
   const ci = read(".github/workflows/test.yml");
   assert.match(ci, /^ {2}check:$/m);
   assert.match(ci, /runs-on: ubuntu-26\.04$/m);
   assert.match(ci, /persist-credentials: false/);
-  for (const [, ref] of ci.matchAll(/uses: (\S+)/g)) assert.match(ref, /@[0-9a-f]{40}$/);
-  assert.deepEqual([...ci.matchAll(/^\s+- run: (.*)$/gm)].map(m => m[1]), ["./gradlew check"]);
+  for (const [, ref] of ci.matchAll(/uses: (\S+)/g)) assert.match(ref, /^\$\/|@[0-9a-f]{40}$/);
+  assert.deepEqual([...ci.matchAll(/^\s+- run: (.*)$/gm)].map(m => m[1]), ["./gradlew check koverXmlReportTested koverHtmlReportTested -Pcoverage"]);
   assert.match(ci, /cache-provider: basic/);
   assert.match(ci, /validate-wrappers: true/);
   assert.match(ci, /java-version: "21"/);
@@ -148,7 +148,7 @@ test("the coding standards gain the Android section, which redefines browser ver
 
 test("the screening table lists every new dependency and vendor", () => {
   const table = read("docs/dependency-register.md");
-  for (const name of ["Android SDK", "Robolectric", "Kotlin", "Gradle", "Eclipse Temurin", "Roborazzi", "ktlint", "detekt", "Spotless", "JUnit 4"]) {
+  for (const name of ["Android SDK", "Robolectric", "Kotlin", "Gradle", "Eclipse Temurin", "Roborazzi", "ktlint", "detekt", "Spotless", "JUnit 4", "Kover"]) {
     assert.ok(table.includes(`| ${name}`), name);
   }
   assert.match(table, /\| Robolectric \| [^|]+ \| [^|]+ \| Yes \|/);

@@ -15,6 +15,9 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,3 +28,8 @@ jobs:
           cache: false
       - run: mise run setup
       - run: mise run check
+      - name: Show which code the tests don't run
+        continue-on-error: true
+        uses: $/.github/actions/coverage-summary
+        with:
+          report: coverage/lcov.info

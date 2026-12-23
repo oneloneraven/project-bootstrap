@@ -25,6 +25,10 @@ asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 addopts = "--import-mode=importlib"
 
+[tool.coverage.run]
+source = ["src"]
+relative_files = true
+
 [tool.ruff]
 line-length = 100
 extend-exclude = ["docs"]

@@ -52,6 +52,9 @@ repository.
 - `.claude/settings.json` (blocks edits while on `main`) and the
   `engineering-standards` skill.
 - `.github/`: see section 4.
+- `.github/scripts/coverage-summary.mjs` and
+  `.github/actions/coverage-summary`, only with a JavaScript, Python or
+  Android toolchain: they show the coverage report in the CI run's summary.
 - With `releases` false, core leaves out `.github/workflows/release.yml`,
   `.github/workflows/require-release-label.yml`, `.github/release-paths.json`,
   `.github/scripts/plan-releases.mjs`, `whats-new.mjs`, `check-whats-new.mjs`

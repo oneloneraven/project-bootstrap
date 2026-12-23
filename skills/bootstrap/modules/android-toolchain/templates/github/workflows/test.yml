@@ -13,6 +13,9 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,7 +34,19 @@ jobs:
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
-      - run: ./gradlew check
+      - run: ./gradlew check koverXmlReportTested koverHtmlReportTested -Pcoverage
+      - name: Show which code the tests don't run
+        continue-on-error: true
+        uses: $/.github/actions/coverage-summary
+        with:
+          report: build/reports/kover/reportTested.xml
+      - name: Upload the coverage report
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: build/reports/kover/htmlTested/
+          retention-days: 7
       - name: Upload the reports when the check fails
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

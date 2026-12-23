@@ -21,8 +21,8 @@ joining OpenAI. Neither is on a BDS list, and the screening row records it.
 
 - Tooling (initial commit): `mise.toml` (the tools plus the `setup`,
   `check:python` and `check` tasks), `mise.lock`, `.python-version`,
-  `pyproject.toml` (src layout, `uv_build`, entry point, pytest and ruff
-  config, the `dev` group), `uv.lock`, `scripts/install-mise.sh`,
+  `pyproject.toml` (src layout, `uv_build`, entry point, pytest, coverage
+  and ruff config, the `dev` group), `uv.lock`, `scripts/install-mise.sh`,
   `.github/workflows/ci.yml` (one `check` job running `mise run setup` and
   `mise run check`), `.github/dependabot.yml` (replaces core's, adding uv and a
   4-day cooldown), `tests/test_toolchain.py` (keeps CI and development from
@@ -93,7 +93,7 @@ release that is a draft, a pre-release or too new is never used.
    itself leaves out anything newer than 72 hours:
 
    ```bash
-   mise exec -- uv add --dev pytest pytest-asyncio pyyaml ruff
+   mise exec -- uv add --dev pytest pytest-asyncio pytest-cov pyyaml ruff
    ```
 
    This writes the `dev` group with `>=` bounds and `uv.lock`. Confirm the
