@@ -33,7 +33,9 @@ loosen them.
 
 - **Allowed:** the request's ray id, method, route template (`/:id/edit`,
   never the raw path), status, duration, release version and environment;
-  the country, and nothing finer; for an error, its error class and stack.
+  the country, and nothing finer; for an error, its error class and stack;
+  whether the request came from a signed-in account, one that exists to run
+  the service, or neither, but never which account.
 - **Never logged:** request or response bodies; credentials, tokens and
   cookies, including `Authorization` and `Cookie` headers; email addresses
   and names; IP addresses; raw paths and query strings; user ids or any
