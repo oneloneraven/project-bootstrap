@@ -14,7 +14,7 @@ run = [
   "uv run ruff check .",
   "uv run ruff format --check .",
   "shellcheck scripts/*.sh",
-  "uv run pytest -q",
+  "uv run pytest -q --cov --cov-report=term-missing:skip-covered --cov-report=lcov:coverage/lcov.info",
 ]
 
 [tasks.check]

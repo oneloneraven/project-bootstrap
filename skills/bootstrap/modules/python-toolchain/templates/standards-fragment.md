@@ -34,6 +34,9 @@ between components, and the exposure of every dependency and secret.
 - **Shell.** `set -euo pipefail`. Beware `cmd | grep -q` and
   `| awk '{…; exit}'`, which fail through SIGPIPE under `pipefail`.
   shellcheck runs in `check`.
+- **Coverage is information, not a target.** `mise run check` counts every
+  file under `src/`, including those no test imports. On a pull request, the
+  summary of the `ci` run lists the added or changed lines that no test runs.
 - **Tests.** Write the test first. Test real behaviour against fakes at the
   boundary (mock transports, temporary git repos, real files in `tmp_path`).
   Skip a test cleanly when an optional system tool is missing, but never in

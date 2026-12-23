@@ -126,6 +126,14 @@
       "screenedOn": "2026-10-29"
     },
     {
+      "dependency": "pytest-cov and coverage.py",
+      "usedFor": "Measuring which code the tests run",
+      "maintainer": "pytest-dev and the coverage.py project (community open source)",
+      "listed": "N",
+      "decision": "Allowed. MIT and Apache-2.0 licences. Dev-only.",
+      "screenedOn": "2026-12-23"
+    },
+    {
       "dependency": "PyYAML",
       "usedFor": "Reading dependabot.yml in the toolchain tests",
       "maintainer": "The YAML Project (community open source)",

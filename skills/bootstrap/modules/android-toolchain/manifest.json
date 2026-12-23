@@ -225,6 +225,14 @@
       "screenedOn": "2026-11-07"
     },
     {
+      "dependency": "Kover",
+      "usedFor": "Measuring which code the tests run",
+      "maintainer": "JetBrains",
+      "listed": "N",
+      "decision": "Allowed. Apache-2.0 licence. Dev-only.",
+      "screenedOn": "2026-12-23"
+    },
+    {
       "dependency": "Spotless",
       "usedFor": "Applying formatting rules",
       "maintainer": "DiffPlug (open source)",
