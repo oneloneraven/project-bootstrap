@@ -20,6 +20,12 @@ browser support, loading, empty and error states, and accessibility.
   command it and the shared hooks use is WebDriver Classic. Other browsers
   run every spec. Keep the shared hooks Classic-only, or untagged specs and
   tagged ones will diverge.
+- **Safari runs only while `SAFARI_TESTS_ENABLED` is `true`.** It's a
+  repository variable, for when GitHub has no macOS runners to give. While
+  it's off, `e2e-safari` passes with a warning, and the change goes out
+  untested in Safari. Switch it off with
+  `gh variable set SAFARI_TESTS_ENABLED --body false`, and back on with
+  `--body true`.
 - **Escape all user-controlled data** before it's interpolated into HTML.
   Never build markup from raw input.
 - **A real `<button>` for anything clickable.** Modals have

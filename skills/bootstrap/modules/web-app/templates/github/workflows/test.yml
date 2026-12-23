@@ -112,7 +112,7 @@ jobs:
 
   e2e-safari-run:
     needs: [scope, lint, typecheck]
-    if: needs.scope.outputs.run == 'true'
+    if: needs.scope.outputs.run == 'true' && vars.SAFARI_TESTS_ENABLED == 'true'
     runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -136,6 +136,7 @@ jobs:
           SCOPE: ${{ needs.scope.result }}
           NEEDED: ${{ needs.scope.outputs.run }}
           RUN: ${{ needs.e2e-safari-run.result }}
+          ENABLED: ${{ vars.SAFARI_TESTS_ENABLED == 'true' }}
         run: |
           if [ "$LINT" != success ] || [ "$TYPECHECK" != success ]; then
             echo "::error::E2E Safari did not run because a quick check failed (lint: $LINT, typecheck: $TYPECHECK)"
@@ -147,6 +148,10 @@ jobs:
           fi
           if [ "$NEEDED" = false ]; then
             echo "Skipped: nothing the app is built from changed."
+            exit 0
+          fi
+          if [ "$ENABLED" != true ]; then
+            echo "::warning::Safari was not tested, because SAFARI_TESTS_ENABLED isn't 'true'."
             exit 0
           fi
           if [ "$RUN" != success ]; then
