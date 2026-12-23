@@ -7,7 +7,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["**/*.{js,mjs}"],
-      exclude: [".github/**", "dist/**", "test/**", "e2e/**", "*.config.js", "*.conf.js"],
+      exclude: [".*/**", "dist/**", "test/**", "e2e/**", "*.config.js", "*.conf.js"],
       reporter: ["text", "lcov"],
     },
   },

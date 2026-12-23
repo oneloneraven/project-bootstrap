@@ -157,7 +157,7 @@
     "noneForbidden": []
   },
   "claudeIndexLines": [
-    "- A native Android app in Kotlin with Jetpack Compose, built with Gradle (JDK 21) and checked with Spotless/ktlint, detekt, Android Lint, Robolectric and Roborazzi: [coding standards](docs/coding-standards.md#android-toolchain). Run `./gradlew check` before pushing; it's exactly what CI runs."
+    "- A native Android app in Kotlin with Jetpack Compose, built with Gradle (JDK 21) and checked with Spotless/ktlint, detekt, Android Lint, Robolectric and Roborazzi: [coding standards](docs/coding-standards.md#android-toolchain). Run `./gradlew check` before pushing; CI runs the same check and measures coverage."
   ],
   "screening": [
     {

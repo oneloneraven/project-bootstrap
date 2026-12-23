@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { addedLines, ranges, readKover, readLcov, summary } from "../skills/bootstrap/modules/core/templates/github/scripts/coverage-summary.mjs";
+import { addedLines, inMainSources, ranges, readKover, readLcov, summary } from "../skills/bootstrap/modules/core/templates/github/scripts/coverage-summary.mjs";
 import { renderReal } from "./helpers.mjs";
 
 const lcov = "TN:\nSF:src/a.js\nDA:2,1\nDA:3,0\nDA:4,0\nDA:9,0\nend_of_record\nSF:src/untouched.js\nDA:1,0\nend_of_record\n";
@@ -23,6 +23,13 @@ test("Kover: finds each file in the repository and leaves out code that isn't sh
   const files = readKover(xml, path => (path === "org/example/ui/Chat.kt" ? `app/src/main/kotlin/${path}` : undefined));
   assert.deepEqual([...files.keys()], ["app/src/main/kotlin/org/example/ui/Chat.kt"]);
   assert.deepEqual([...files.values()].map(lines => [...lines]), [[[2, true], [3, false]]]);
+});
+
+test("Kover: finds shipped code in a module at any depth, and nothing else", () => {
+  const locate = inMainSources(["feature/chat/src/main/kotlin/a/B.kt", "app/src/debug/kotlin/a/C.kt", "app/src/test/kotlin/a/BTest.kt"]);
+  assert.equal(locate("a/B.kt"), "feature/chat/src/main/kotlin/a/B.kt");
+  assert.equal(locate("a/C.kt"), undefined);
+  assert.equal(locate("a/BTest.kt"), undefined);
 });
 
 test("finds the lines a patch adds, across hunks", () => {

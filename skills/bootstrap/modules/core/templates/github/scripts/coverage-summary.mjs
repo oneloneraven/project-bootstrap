@@ -1,6 +1,9 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { isAbsolute, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+
+const ROOT = "/src/main/kotlin/";
 
 export function readLcov(text, root = process.cwd()) {
   const files = new Map();
@@ -20,7 +23,7 @@ export function readLcov(text, root = process.cwd()) {
 }
 
 // Kover names a file by its package, so `locate` finds it in the repository. It returns nothing for code that isn't shipped.
-export function readKover(xml, locate = inMainSources()) {
+export function readKover(xml, locate = inMainSources(trackedFiles())) {
   const files = new Map();
   for (const [, folder, body] of xml.matchAll(/<package name="([^"]*)">(.*?)<\/package>/gs)) {
     for (const [, name, rows] of body.matchAll(/<sourcefile name="([^"]*)">(.*?)<\/sourcefile>/gs)) {
@@ -36,12 +39,13 @@ export function readKover(xml, locate = inMainSources()) {
   return files;
 }
 
-function inMainSources() {
-  const roots = readdirSync(".", { withFileTypes: true })
-    .filter(entry => entry.isDirectory())
-    .map(entry => `${entry.name}/src/main/kotlin`)
-    .filter(root => existsSync(root));
-  return path => roots.map(root => `${root}/${path}`).find(candidate => existsSync(candidate));
+function trackedFiles() {
+  return execFileSync("git", ["ls-files", "-z", "*.kt"], { encoding: "utf8", maxBuffer: 2 ** 26 }).split("\0");
+}
+
+export function inMainSources(tracked) {
+  const shipped = new Map(tracked.filter(path => path.includes(ROOT)).map(path => [path.split(ROOT)[1], path]));
+  return path => shipped.get(path);
 }
 
 export function addedLines(patch) {

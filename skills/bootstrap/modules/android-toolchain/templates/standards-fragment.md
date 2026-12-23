@@ -13,7 +13,9 @@ and the APK's size and startup.
   tests run. On a pull request, the summary of the `Test` run lists the added
   or changed lines that no test runs, and the `coverage` artifact has the
   whole report. For the same report locally, run
-  `./gradlew koverHtmlReportTested -Pcoverage`.
+  `./gradlew koverHtmlReportTested -Pcoverage`. A new module is only counted
+  once it has the same Kover setup as `:core` and a `kover(project(…))` line
+  in the root `build.gradle.kts`.
 - **Versions live in `gradle/libs.versions.toml`**, and the Gradle wrapper
   pins its distribution by checksum. Dependabot updates both. Build scripts
   never hard-code a version, and every repository is declared once in

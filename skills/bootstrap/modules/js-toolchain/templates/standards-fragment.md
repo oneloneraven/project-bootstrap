@@ -28,9 +28,9 @@ supply-chain exposure of every dependency.
   runtime can't produce.
 - **Coverage is information, not a target.** `pnpm test:coverage` counts
   every source file, including those no test loads, but not the CI scripts
-  that come from the bootstrap. On a pull request, the
-  summary of the `Test` run lists the added or changed lines that no unit
-  test runs. Browser tests aren't counted.
+  in `.github/scripts`. On a pull request, the summary of the `Test` run
+  lists the added or changed lines that no unit test runs. Browser tests
+  aren't counted.
 - **Validate URL schemes server-side** for user-submitted URLs: `http:` and
   `https:` only.
 - **Client-generated UUIDs** for entity ids, so a duplicate write is an
