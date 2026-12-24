@@ -47,12 +47,23 @@ scripts it uses. Anything not listed runs every browser. `e2e` and
 and fail when `scope` itself fails. If a project builds its app from one of
 those paths, take it off the list in `browser-scope.mjs`.
 
+Safari runs only while the repository variable `SAFARI_TESTS_ENABLED` is
+`true`, so it can be switched off when GitHub has no macOS runners to give.
+While it's off or unset, `e2e-safari` passes with a warning that Safari was
+not tested. A repository with an older copy of `test.yml` needs the variable
+set when it takes this one, or its Safari tests stop.
+
 **Scaffold:** as js-toolchain's (install, then format).
 
 ## 4. GitHub configuration
 
-Nothing beyond core: the ruleset already includes `e2e`, and `e2e-safari`
-on public repos.
+The ruleset from core already includes `e2e`, and `e2e-safari` on public
+repos.
+
+1. On a public repo, switch the Safari tests on:
+   `gh variable set SAFARI_TESTS_ENABLED --repo $R --body true`. Verify with
+   `gh variable get SAFARI_TESTS_ENABLED --repo $R`, which prints `true`. On
+   a private repo, skip the step: it has no Safari tests.
 
 ## 5. Manual steps
 
@@ -67,4 +78,5 @@ None.
 After js-toolchain's: `pnpm test:e2e && pnpm build`. Both exit 0 and the
 e2e run passes in Chromium and Firefox. After the first release, the
 release carries `<slug>-dist.zip`. Safari runs only in CI: confirm the
-`e2e-safari` check passes on the first PR (public repos).
+`e2e-safari-run` job passes, rather than being skipped, on the first PR
+(public repos).

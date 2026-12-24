@@ -80,6 +80,19 @@ test("public repos run Safari on macOS as a required check", () => {
   assert.ok(checks.some(c => c.context === "e2e-safari"));
 });
 
+test("Safari can be switched off, and only then does its required check pass without a run", () => {
+  const text = read(".github/workflows/test.yml");
+  assert.match(jobs(text)["e2e-safari-run"], /if: needs\.scope\.outputs\.run == 'true' && vars\.SAFARI_TESTS_ENABLED == 'true'\n/);
+  assert.match(jobs(text)["e2e-safari"], /ENABLED: \$\{\{ vars\.SAFARI_TESTS_ENABLED == 'true' \}\}/);
+  const run = env => runGate(gate(text, "e2e-safari"), env);
+  const off = run({ ENABLED: "false", RUN: "skipped" });
+  assert.equal(off.status, 0);
+  assert.match(off.stdout, /::warning::Safari was not tested/);
+  assert.equal(run({ ENABLED: "true", RUN: "skipped" }).status, 1);
+  assert.equal(run({ ENABLED: "false", LINT: "failure", RUN: "skipped" }).status, 1);
+  assert.doesNotMatch(jobs(text)["e2e-run"] + jobs(text).e2e, /SAFARI/);
+});
+
 test("private repos don't run Safari", () => {
   const privateTest = readFileSync(join(privateDest, ".github/workflows/test.yml"), "utf8");
   assert.deepEqual(Object.keys(jobs(privateTest)), ["lint", "typecheck", "test", "scope", "e2e-run", "e2e"]);
@@ -118,7 +131,7 @@ test("the e2e jobs wait for lint and typecheck, and the required checks fail wit
 });
 
 const gate = (text, check) => jobs(text)[check].split("        run: |\n")[1].replace(/^ {10}/gm, "");
-const runGate = (script, env) => spawnSync("bash", ["-e", "-c", script], { env: { ...process.env, LINT: "success", TYPECHECK: "success", SCOPE: "success", NEEDED: "true", RUN: "success", ...env }, encoding: "utf8" });
+const runGate = (script, env) => spawnSync("bash", ["-e", "-c", script], { env: { ...process.env, LINT: "success", TYPECHECK: "success", SCOPE: "success", NEEDED: "true", ENABLED: "true", RUN: "success", ...env }, encoding: "utf8" });
 
 test("the required browser checks pass only when the browsers passed or scope says they aren't needed", () => {
   const text = read(".github/workflows/test.yml");
@@ -185,4 +198,5 @@ test("the standards say why Safari opts in by tag", () => {
   const standards = read("docs/coding-standards.md");
   assert.match(standards, /Safari runs only specs tagged `@safari`/);
   assert.match(standards, /no WebDriver BiDi session/);
+  assert.match(standards, /Safari runs only while `SAFARI_TESTS_ENABLED` is `true`/);
 });
