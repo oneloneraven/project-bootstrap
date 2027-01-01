@@ -86,9 +86,10 @@ repository's own `apps` and `widgets` lists in `infra/terraform.tfvars.json`.
   stack by hand (a manual step).
 - **`uptime`** (yes or no): whether Better Stack checks the app's
   `/api/health` from outside. If yes, OpenTofu declares one Better Stack
-  monitor for the production host, which alerts the team by email
-  and gives Engage the product's health. The Better Stack token is a manual
-  step before the first apply.
+  monitor for the production host, which gives Engage the product's health.
+  It sends no email: the team's outgoing webhook in Better Stack posts every
+  monitor's incidents to the alert channel. The Better Stack token is a
+  manual step before the first apply.
 - **`d1`** (yes or no): whether the app keeps data in a D1 database. If yes, the
   module adds the database to OpenTofu, binds it as `DB` in every environment,
   applies migrations on each release tag's deploy, gives every PR's Preview its
@@ -191,8 +192,9 @@ and preview hostnames are built from it.
 - With `uptime`: `infra/uptime.tf` (the `betteruptime` provider, the
   sensitive `betterstack_api_token` variable, a `betteruptime_monitor` named
   after the project that checks `https://<app host>/api/health` for
-  `"ok":true` every three minutes from the EU and US, alerting by email (Better Stack's
-  free plan refuses SSL expiry warnings and push alerts), and the
+  `"ok":true` every three minutes from the EU and US, with email off because
+  the team's outgoing webhook already posts its incidents (Better Stack's free
+  plan refuses SSL expiry warnings and push alerts), and the
   `uptime_monitor_id` output); the provider in
   the `terraform` block; and `TF_VAR_betterstack_api_token` from the
   `BETTERSTACK_API_TOKEN` repository secret in `infra.yml`.

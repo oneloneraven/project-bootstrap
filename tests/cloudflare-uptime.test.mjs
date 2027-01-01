@@ -19,6 +19,8 @@ test("with uptime, one monitor checks the production host's health endpoint for 
   assert.equal([...tf.matchAll(/resource "betteruptime_monitor"/g)].length, 1);
   // Better Stack's free plan refuses these with a 422, which fails the apply.
   assert.doesNotMatch(tf, /ssl_expiration|push\s+=/);
+  // Omitting it would turn email back on: the service sends it by default.
+  assert.match(tf, /^ {2}email\s+= false$/m);
   assert.match(read(shared, "infra/uptime.tf"), /url\s+= "https:\/\/app\.example\.test\/api\/health"/);
 });
 
